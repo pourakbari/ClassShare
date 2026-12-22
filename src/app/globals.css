@@ -333,3 +333,38 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .cleanVisualGlow{width:300px;height:300px}
 }
 @media(prefers-reduced-motion:reduce){.heroVisualClean *,.heroVisualClean:before{animation:none!important}}
+
+
+/* Stable responsive layout for the three learning steps */
+.howSectionFixed{display:block;padding:76px max(6%,calc((100% - 1120px)/2));background:linear-gradient(135deg,#f1f6ed 0%,#e8f0e4 100%);overflow:hidden}
+.howIntroFixed{max-width:620px;margin:0 auto 34px;text-align:center}
+.howIntroFixed .sectionEyebrow{display:inline-flex;align-items:center;justify-content:center}
+.howIntroFixed h2{font-size:clamp(27px,3vw,37px);line-height:1.5;margin:12px 0 7px}
+.howIntroFixed h2 span{color:var(--green-2)}
+.howIntroFixed p{margin:0;color:#7b8b7d;font-size:12px;line-height:2}
+.howStepsFixed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1120px;margin:0 auto}
+.howStepFixed{min-width:0;min-height:205px;padding:22px 22px 20px;border:1px solid rgba(255,255,255,.9);border-radius:20px;background:rgba(255,255,255,.82);box-shadow:0 12px 34px rgba(37,76,45,.055);transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.howStepFixed:hover{transform:translateY(-5px);border-color:#d4e5cb;box-shadow:0 18px 42px rgba(37,76,45,.1)}
+.stepCardTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:19px}
+.howStepFixed .stepNo{font:700 11px 'DM Sans',sans-serif;letter-spacing:1.5px;color:#91a68f}
+.howStepFixed .stepIcon{width:46px;height:46px;margin:0;border-radius:15px;background:#edf5e8;color:var(--green);display:grid;place-items:center;font-size:23px}
+.howStepFixed h3{margin:0 0 8px;font-size:16px;color:#20382a}
+.howStepFixed p{margin:0;color:#78877a;font-size:11px;line-height:2.05}
+@media(max-width:900px){
+ .howSectionFixed{padding:60px 6%}
+ .howStepsFixed{gap:12px}
+ .howStepFixed{padding:18px 16px;min-height:200px}
+}
+@media(max-width:650px){
+ .howSectionFixed{padding:48px 6%}
+ .howIntroFixed{margin-bottom:23px;text-align:right}
+ .howIntroFixed h2{font-size:27px}
+ .howIntroFixed p{font-size:11px}
+ .howStepsFixed{grid-template-columns:minmax(0,1fr);gap:11px}
+ .howStepFixed{min-height:0;padding:16px 17px;border-radius:16px}
+ .stepCardTop{margin-bottom:10px}
+ .howStepFixed .stepIcon{width:39px;height:39px;border-radius:12px}
+ .howStepFixed h3{font-size:14px;margin-bottom:4px}
+ .howStepFixed p{font-size:10px;line-height:1.9}
+}
+@media(prefers-reduced-motion:reduce){.howStepFixed{transition:none}.howStepFixed:hover{transform:none}}
