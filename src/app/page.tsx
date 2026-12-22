@@ -23,6 +23,7 @@ export default function Home() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("ریاضی");
+  const [resourceType, setResourceType] = useState("جزوه");
   const [description, setDescription] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -87,6 +88,8 @@ export default function Home() {
 
   async function publish() {
     if (!supabase || !file || !title.trim()) return setMessage("عنوان و فایل را وارد کن.");
+    if (title.trim().length < 3) return setMessage("عنوان منبع باید حداقل ۳ نویسه داشته باشد.");
+    if (title.trim().length > 160) return setMessage("عنوان منبع نباید بیشتر از ۱۶۰ نویسه باشد.");
     if (file.size > 20 * 1024 * 1024) return setMessage("حجم فایل نباید بیشتر از ۲۰ مگابایت باشد.");
     const { data: { user: current }, error: userError } = await supabase.auth.getUser();
     if (userError || !current) return setMessage("ابتدا وارد حساب کاربری شو.");
@@ -99,7 +102,7 @@ export default function Home() {
       title: title.trim(),
       description: description.trim(),
       subject,
-      resource_type: "جزوه",
+      resource_type: resourceType,
       file_path: path,
       file_name: file.name,
       file_size: file.size,
@@ -112,7 +115,7 @@ export default function Home() {
       return setMessage("فایل بارگذاری شد اما ثبت منبع انجام نشد: " + inserted.error.message);
     }
     setBusy(false);
-    setUploadOpen(false); setTitle(""); setDescription(""); setFile(null); setMessage("");
+    setUploadOpen(false); setTitle(""); setDescription(""); setFile(null); setResourceType("جزوه"); setMessage("");
     await loadResources();
   }
 
@@ -143,6 +146,6 @@ export default function Home() {
     </section>
     <footer><a className="brand" href="/">Class<span>Share</span></a><span>دانش وقتی به اشتراک گذاشته می‌شه، ارزشمندتره.</span><small>© {new Date().getFullYear()} ClassShare</small></footer>
     {authOpen && <div className="overlay" onClick={()=>setAuthOpen(false)}><div className="modal authModal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setAuthOpen(false)}>×</button><div className="authMark">CS</div><div className="eyebrow">حساب کاربری ClassShare</div><h2>یادگیری رو ادامه بده.</h2><p className="authIntro">با ایمیل و رمز وارد شو؛ اگر اولین باره، حسابت به‌صورت خودکار ساخته می‌شه.</p><label className="fieldLabel">نام نمایشی <span>اختیاری</span><input type="text" placeholder="مثلاً پارسا" value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label><label className="fieldLabel">ایمیل<input type="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="fieldLabel">رمز عبور<div className="passwordWrap"><input type={showPassword?"text":"password"} autoComplete="current-password" placeholder="حداقل ۸ نویسه" value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" onClick={()=>setShowPassword(v=>!v)}>{showPassword?"پنهان":"نمایش"}</button></div></label><button className="primary full authSubmit" disabled={busy} onClick={authenticate}>{busy?"در حال بررسی...":"ادامه"}</button>{message && <p className="formMessage">{message}</p>}<p className="authFine">با ادامه، شرایط استفاده و حریم خصوصی ClassShare را می‌پذیری.</p></div></div>}
-    {uploadOpen && <div className="overlay" onClick={()=>setUploadOpen(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setUploadOpen(false)}>×</button><div className="eyebrow">به اشتراک بگذار</div><h2>انتشار منبع جدید</h2><input placeholder="عنوان منبع" value={title} onChange={e=>setTitle(e.target.value)}/><select value={subject} onChange={e=>setSubject(e.target.value)}>{categories.slice(1).map(c=><option key={c}>{c}</option>)}</select><textarea placeholder="توضیح کوتاه (اختیاری)" value={description} onChange={e=>setDescription(e.target.value)}/><label className="filePick">انتخاب فایل (حداکثر ۲۰ مگابایت)<input type="file" onChange={e=>setFile(e.target.files?.[0] || null)}/></label><button className="primary full" disabled={busy} onClick={publish}>{busy?"در حال انتشار...":"انتشار منبع"}</button>{message && <p className="formMessage">{message}</p>}</div></div>}
+    {uploadOpen && <div className="overlay" onClick={()=>setUploadOpen(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setUploadOpen(false)}>×</button><div className="eyebrow">به اشتراک بگذار</div><h2>انتشار منبع جدید</h2><input placeholder="عنوان منبع" value={title} onChange={e=>setTitle(e.target.value)}/><select value={subject} onChange={e=>setSubject(e.target.value)}>{categories.slice(1).map(c=><option key={c}>{c}</option>)}</select><select value={resourceType} onChange={e=>setResourceType(e.target.value)}><option value="جزوه">جزوه</option><option value="نمونه‌سؤال">نمونه‌سؤال</option><option value="خلاصه">خلاصه</option><option value="تمرین">تمرین</option><option value="کتاب">کتاب</option><option value="سایر">سایر</option></select><textarea placeholder="توضیح کوتاه (اختیاری)" value={description} onChange={e=>setDescription(e.target.value)}/><label className="filePick">انتخاب فایل (حداکثر ۲۰ مگابایت)<input type="file" onChange={e=>setFile(e.target.files?.[0] || null)}/></label><button className="primary full" disabled={busy} onClick={publish}>{busy?"در حال انتشار...":"انتشار منبع"}</button>{message && <p className="formMessage">{message}</p>}</div></div>}
   </main>;
 }
