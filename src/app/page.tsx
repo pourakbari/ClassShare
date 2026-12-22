@@ -16,6 +16,8 @@ export default function Home() {
   const [category, setCategory] = useState("همه");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [user, setUser] = useState<string | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -45,15 +47,37 @@ export default function Home() {
     return matchesText && (category === "همه" || r.subject === category);
   }), [resources, search, category]);
 
-  async function authenticate(signUp: boolean) {
-    if (!supabase) return setMessage("اتصال دیتابیس تنظیم نشده است.");
+  async function authenticate() {
+    if (!supabase) return setMessage("اتصال حساب کاربری هنوز تنظیم نشده است.");
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) return setMessage("یک ایمیل معتبر وارد کن.");
+    if (password.length < 8) return setMessage("رمز عبور باید حداقل ۸ نویسه داشته باشد.");
     setBusy(true); setMessage("");
-    const result = signUp
-      ? await supabase.auth.signUp({ email, password })
-      : await supabase.auth.signInWithPassword({ email, password });
+    const login = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+    if (!login.error) {
+      setBusy(false); setAuthOpen(false); setMessage("");
+      return;
+    }
+    const signup = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: { data: { display_name: displayName.trim() || cleanEmail.split("@")[0] } }
+    });
     setBusy(false);
-    setMessage(result.error?.message ?? (signUp ? "ثبت‌نام انجام شد؛ ایمیل خود را بررسی کن." : "ورود موفق بود."));
-    if (!result.error && !signUp) setAuthOpen(false);
+    if (signup.error) {
+      const msg = signup.error.message.toLowerCase();
+      if (msg.includes("already") || msg.includes("registered") || msg.includes("exists")) {
+        setMessage("این ایمیل قبلاً حساب دارد؛ رمز عبور را بررسی کن.");
+      } else {
+        setMessage("ساخت حساب انجام نشد: " + signup.error.message);
+      }
+      return;
+    }
+    if (signup.data.session) {
+      setAuthOpen(false); setMessage("");
+    } else {
+      setMessage("حساب ساخته شد. برای فعال‌سازی، ایمیل تأیید را بررسی کن؛ بعد از تأیید با همین ایمیل و رمز وارد می‌شوی.");
+    }
   }
 
   async function publish() {
@@ -100,7 +124,7 @@ export default function Home() {
       {!filtered.length && <div className="empty"><div>◌</div><h3>هنوز منبعی پیدا نشد</h3><p>با تغییر جست‌وجو یا فیلترها دوباره امتحان کن.</p><button className="secondary" onClick={()=>{setSearch("");setCategory("همه")}}>پاک‌کردن فیلترها</button></div>}</div>
     </section>
     <footer><a className="brand" href="/">Class<span>Share</span></a><span>دانش وقتی به اشتراک گذاشته می‌شه، ارزشمندتره.</span><small>© {new Date().getFullYear()} ClassShare</small></footer>
-    {authOpen && <div className="overlay" onClick={()=>setAuthOpen(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setAuthOpen(false)}>×</button><div className="eyebrow">به جمع ما بپیوند</div><h2>ورود به ClassShare</h2><input type="email" placeholder="ایمیل" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" placeholder="رمز عبور (حداقل ۶ کاراکتر)" value={password} onChange={e=>setPassword(e.target.value)}/><button className="primary full" disabled={busy} onClick={()=>authenticate(false)}>ورود</button><button className="secondary full" disabled={busy} onClick={()=>authenticate(true)}>ساخت حساب کاربری</button>{message && <p className="formMessage">{message}</p>}</div></div>}
+    {authOpen && <div className="overlay" onClick={()=>setAuthOpen(false)}><div className="modal authModal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setAuthOpen(false)}>×</button><div className="authMark">CS</div><div className="eyebrow">حساب کاربری ClassShare</div><h2>یادگیری رو ادامه بده.</h2><p className="authIntro">با ایمیل و رمز وارد شو؛ اگر اولین باره، حسابت به‌صورت خودکار ساخته می‌شه.</p><label className="fieldLabel">نام نمایشی <span>اختیاری</span><input type="text" placeholder="مثلاً پارسا" value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label><label className="fieldLabel">ایمیل<input type="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="fieldLabel">رمز عبور<div className="passwordWrap"><input type={showPassword?"text":"password"} autoComplete="current-password" placeholder="حداقل ۸ نویسه" value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" onClick={()=>setShowPassword(v=>!v)}>{showPassword?"پنهان":"نمایش"}</button></div></label><button className="primary full authSubmit" disabled={busy} onClick={authenticate}>{busy?"در حال بررسی...":"ادامه"}</button>{message && <p className="formMessage">{message}</p>}<p className="authFine">با ادامه، شرایط استفاده و حریم خصوصی ClassShare را می‌پذیری.</p></div></div>}
     {uploadOpen && <div className="overlay" onClick={()=>setUploadOpen(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setUploadOpen(false)}>×</button><div className="eyebrow">به اشتراک بگذار</div><h2>انتشار منبع جدید</h2><input placeholder="عنوان منبع" value={title} onChange={e=>setTitle(e.target.value)}/><select value={subject} onChange={e=>setSubject(e.target.value)}>{categories.slice(1).map(c=><option key={c}>{c}</option>)}</select><textarea placeholder="توضیح کوتاه (اختیاری)" value={description} onChange={e=>setDescription(e.target.value)}/><label className="filePick">انتخاب فایل (حداکثر ۲۰ مگابایت)<input type="file" onChange={e=>setFile(e.target.files?.[0] || null)}/></label><button className="primary full" disabled={busy} onClick={publish}>{busy?"در حال انتشار...":"انتشار منبع"}</button>{message && <p className="formMessage">{message}</p>}</div></div>}
   </main>;
 }
