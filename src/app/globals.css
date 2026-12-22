@@ -199,3 +199,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .siteFooter{width:88%;min-height:100px;flex-wrap:wrap;padding:22px 0;gap:15px}.footerBrand p{font-size:8px}.footerNote{display:none}.siteFooter>small{font-size:9px}
  .modalOverlay{padding:10px}.modalCard{max-height:94vh;padding:26px 20px;border-radius:20px}.modalCard h2{font-size:22px}.uploadCard{gap:10px}.suggestionHeader{align-items:flex-start;gap:8px}.suggestionHeader small{text-align:left}
 }
+
+
+.headerBrandGroup{display:flex;align-items:center;gap:19px;min-width:0}
+.creatorCredit{display:flex;align-items:center;gap:5px;padding-right:17px;border-right:1px solid #e1e9df;color:#87938a;font-size:10px;white-space:nowrap}
+.creatorCredit a{color:var(--green);font-weight:800;text-decoration:underline;text-decoration-color:#c8d9bf;text-underline-offset:4px;transition:color .2s,text-decoration-color .2s}
+.creatorCredit a:hover{color:#0d422f;text-decoration-color:#9bbd68}
+.creatorCredit a span{font:700 11px 'DM Sans',sans-serif;display:inline-block;margin-right:2px}
+@media(max-width:900px){.headerBrandGroup{gap:11px}.creatorCredit{font-size:9px;padding-right:10px}}
+@media(max-width:650px){
+ .headerBrandGroup{gap:8px}.creatorCredit{display:block;max-width:112px;white-space:normal;line-height:1.55;font-size:8px;padding-right:8px}
+ .creatorCredit a{display:inline-block}
+}
