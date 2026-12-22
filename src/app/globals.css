@@ -211,3 +211,74 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .headerBrandGroup{gap:8px}.creatorCredit{display:block;max-width:112px;white-space:normal;line-height:1.55;font-size:8px;padding-right:8px}
  .creatorCredit a{display:inline-block}
 }
+
+
+/* ClassShare hero visual — motion-led, balanced composition */
+.heroVisual{isolation:isolate;perspective:1000px}
+.heroVisual:before{content:"";position:absolute;inset:8% 12%;border-radius:50%;background:radial-gradient(ellipse,rgba(190,222,153,.22),rgba(190,222,153,0) 68%);filter:blur(15px);animation:auraBreath 6s ease-in-out infinite}
+.visualAura{position:absolute;border-radius:50%;pointer-events:none;filter:blur(1px)}
+.auraOne{width:250px;height:250px;background:radial-gradient(circle,rgba(215,243,107,.23),rgba(215,243,107,0) 68%);top:13%;right:5%;animation:auraDrift 9s ease-in-out infinite}
+.auraTwo{width:210px;height:210px;background:radial-gradient(circle,rgba(52,132,91,.15),rgba(52,132,91,0) 70%);bottom:5%;left:5%;animation:auraDrift 11s ease-in-out infinite reverse}
+.visualOrbit{border-color:rgba(31,104,69,.13);box-shadow:0 0 25px rgba(104,158,105,.035) inset}
+.orbitOne{animation:orbitTurn 26s linear infinite}
+.orbitTwo{animation:orbitTurn 34s linear infinite reverse}
+.visualMain{width:302px;height:365px;padding:22px 24px;border-radius:31px;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(246,250,242,.94));border:1px solid rgba(255,255,255,.98);box-shadow:0 32px 85px rgba(29,72,44,.15),0 5px 16px rgba(29,72,44,.05);animation:cardHover 6.5s ease-in-out infinite;transform-style:preserve-3d}
+.visualMain:before{inset:8px;border-color:rgba(217,231,211,.85)}
+.visualTopline{align-self:flex-start;display:flex;align-items:center;gap:7px;position:relative;z-index:2;color:#8b9b8d;font-size:9px;font-weight:700;letter-spacing:.1px}
+.visualLiveDot{width:7px;height:7px;border-radius:50%;background:#a9d65e;box-shadow:0 0 0 4px rgba(169,214,94,.14);animation:livePulse 2s ease-out infinite}
+.visualMain>.brand{align-self:center;margin-top:12px}
+.visualMain .brandMark{box-shadow:0 8px 20px rgba(20,91,67,.2)}
+.visualBook{width:194px;height:140px;margin:25px 0 16px;filter:drop-shadow(0 18px 14px rgba(38,76,50,.12));animation:bookFloat 5s ease-in-out infinite}
+.bookPage{width:92px;height:130px;padding:27px 13px;gap:12px;border-color:#e0eadd;box-shadow:0 5px 14px rgba(52,93,61,.045)}
+.pageLeft{transform:skewY(4deg);transform-origin:right center}
+.pageRight{transform:skewY(-4deg);transform-origin:left center}
+.bookSpine{width:5px;background:linear-gradient(#b5d3a9,#d5e6ca,#a9c99d);box-shadow:0 0 9px rgba(88,146,83,.17)}
+.pageLine{height:4px;background:linear-gradient(90deg,#dce9d8,#c9ddc3);animation:lineGlow 4s ease-in-out infinite}
+.lineB{animation-delay:.45s}.lineC{animation-delay:.9s}
+.visualCaption{gap:6px}
+.visualCaption strong{font-size:19px;letter-spacing:-.4px}
+.visualCaption span{font-size:8px;letter-spacing:2.1px;color:#8da18d}
+.visualProgress{display:flex;gap:5px;margin-top:15px;position:relative;z-index:2}
+.visualProgress i{width:5px;height:5px;border-radius:50%;background:#d6e4d1}
+.visualProgress i:first-child{width:19px;border-radius:5px;background:#a9cb73}
+.floatingBadge{min-width:190px;min-height:67px;padding:12px 14px;border:1px solid rgba(224,235,219,.95);border-radius:17px;gap:11px;box-shadow:0 16px 42px rgba(32,69,43,.12);backdrop-filter:blur(12px);animation:badgeFloat 5.5s ease-in-out infinite}
+.floatingBadge>span:last-child{display:flex;flex-direction:column;gap:4px}
+.floatingBadge b{font-size:11px;color:#43594a}
+.floatingBadge small{font-size:9px;color:#8b9a8d;font-weight:500}
+.badgeTop{right:-22px;top:48px;animation-delay:-1.5s}
+.badgeBottom{left:-25px;bottom:47px;animation-delay:-3.2s}
+.badgeSpark,.badgeCheck{width:34px;height:34px;border-radius:11px;font-size:17px;flex:none}
+.badgeSpark{background:#eff6e7;animation:sparkRotate 12s linear infinite}
+.badgeCheck{font-size:19px;box-shadow:0 5px 12px rgba(20,91,67,.16)}
+.visualDot{z-index:1;animation:dotPulse 3s ease-in-out infinite}
+.dotOne{top:100px;left:34px}.dotTwo{bottom:93px;right:26px;animation-delay:-1.4s}
+.visualOrbitLabel{position:absolute;bottom:8px;right:50%;transform:translateX(50%);font:700 8px 'DM Sans',sans-serif;letter-spacing:2px;color:#a0b09e;white-space:nowrap}
+@keyframes cardHover{0%,100%{transform:translateY(0) rotateY(-2deg)}50%{transform:translateY(-9px) rotateY(2deg)}}
+@keyframes bookFloat{0%,100%{transform:translateY(0) rotate(-.5deg)}50%{transform:translateY(-7px) rotate(.5deg)}}
+@keyframes badgeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes orbitTurn{from{transform:rotate(-18deg)}to{transform:rotate(342deg)}}
+@keyframes auraBreath{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes auraDrift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(12px,-15px,0) scale(1.1)}}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(169,214,94,.35)}70%{box-shadow:0 0 0 7px rgba(169,214,94,0)}100%{box-shadow:0 0 0 0 rgba(169,214,94,0)}}
+@keyframes lineGlow{0%,100%{opacity:.75}50%{opacity:1;background:#bdd8b2}}
+@keyframes sparkRotate{to{transform:rotate(360deg)}}
+@keyframes dotPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.25);opacity:1}}
+@media(max-width:900px){
+ .visualMain{width:285px;height:350px}.badgeTop{right:-15px}.badgeBottom{left:-17px}
+}
+@media(max-width:650px){
+ .heroVisual{height:325px;max-width:390px;overflow:visible}
+ .visualMain{width:270px;height:330px;padding:19px 18px;transform:scale(.9);animation:cardHoverMobile 6.5s ease-in-out infinite}
+ .visualBook{margin:19px 0 13px;transform:scale(.9)}
+ .visualCaption strong{font-size:17px}
+ .floatingBadge{min-width:155px;min-height:55px;padding:9px 10px;gap:8px;border-radius:14px}
+ .floatingBadge b{font-size:9px}.floatingBadge small{font-size:8px}
+ .badgeSpark,.badgeCheck{width:29px;height:29px;font-size:14px}
+ .badgeTop{right:-4px;top:16px}.badgeBottom{left:-4px;bottom:18px}
+ .visualOrbitLabel{bottom:1px;font-size:7px}
+ .dotOne{top:75px;left:15px}.dotTwo{bottom:65px;right:12px}
+}
+@keyframes cardHoverMobile{0%,100%{transform:scale(.9) translateY(0)}50%{transform:scale(.9) translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){
+ .heroVisual *, .heroVisual:before{animation:none!important;scroll-behavior:auto!important}
+}
