@@ -61,7 +61,7 @@ export default function Home() {
     const { data: { user: current } } = await supabase.auth.getUser();
     if (!current) return setMessage("ابتدا وارد حساب کاربری شو.");
     setBusy(true); setMessage("");
-    const safeName = file.name.replace(/[^\p{L}\p{N}._-]/gu, "_");
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const path = current.id + "/" + Date.now() + "-" + safeName;
     const uploaded = await supabase.storage.from("classshare-resources").upload(path, file);
     if (uploaded.error) { setBusy(false); return setMessage(uploaded.error.message); }
