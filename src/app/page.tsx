@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { account, tablesDB, storage, APPWRITE_CONFIGURED, DATABASE_ID, RESOURCES_TABLE_ID, STORAGE_BUCKET_ID } from "@/lib/appwrite";
+import { ID, Permission, Role, Query } from "appwrite";
 
 type Resource = {
   id: string; title: string; description?: string | null; subject?: string | null;
@@ -30,17 +31,26 @@ export default function Home() {
   const [message, setMessage] = useState("");
 
   async function loadResources() {
-    if (!supabase) return;
-    const { data } = await supabase.from("resources").select("*").eq("is_published", true).order("created_at", { ascending: false });
-    if (data) setResources(data as Resource[]);
+    if (!APPWRITE_CONFIGURED) return;
+    try {
+      const result = await tablesDB.listRows({
+        databaseId: DATABASE_ID,
+        tableId: RESOURCES_TABLE_ID,
+        queries: [Query.equal("is_published", true), Query.orderDesc("created_at"), Query.limit(100)]
+      });
+      setResources(result.rows as unknown as Resource[]);
+    } catch (error) {
+      console.error("Appwrite resource load failed", error);
+      setMessage("دریافت منابع انجام نشد. کمی بعد دوباره تلاش کن.");
+    }
   }
 
   useEffect(() => {
-    loadResources();
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user.email ?? null));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user.email ?? null));
-    return () => listener.subscription.unsubscribe();
+    void loadResources();
+    if (!APPWRITE_CONFIGURED) return;
+    account.get()
+      .then(current => setUser(current.email ?? null))
+      .catch(() => setUser(null));
   }, []);
 
   const filtered = useMemo(() => resources.filter(r => {
@@ -49,87 +59,120 @@ export default function Home() {
   }), [resources, search, category]);
 
   async function authenticate() {
-    if (!supabase) return setMessage("اتصال حساب کاربری هنوز تنظیم نشده است.");
+    if (!APPWRITE_CONFIGURED) return setMessage("اتصال Appwrite هنوز در تنظیمات سایت کامل نشده است.");
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return setMessage("یک ایمیل معتبر وارد کن.");
     if (password.length < 8) return setMessage("رمز عبور باید حداقل ۸ نویسه داشته باشد.");
     setBusy(true); setMessage("");
-    const login = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
-    if (!login.error) {
-      setBusy(false); setAuthOpen(false); setMessage("");
-      return;
-    }
-    if (login.error.code !== "invalid_credentials") {
-      setBusy(false);
-      setMessage("ورود انجام نشد. اتصال اینترنت و اطلاعات واردشده را بررسی کن.");
-      return;
-    }
-    const signup = await supabase.auth.signUp({
-      email: cleanEmail,
-      password,
-      options: { data: { display_name: displayName.trim() || cleanEmail.split("@")[0] } }
-    });
-    setBusy(false);
-    if (signup.error) {
-      const msg = signup.error.message.toLowerCase();
-      if (msg.includes("already") || msg.includes("registered") || msg.includes("exists")) {
-        setMessage("این ایمیل قبلاً حساب دارد؛ رمز عبور را بررسی کن.");
-      } else {
-        setMessage("ساخت حساب انجام نشد: " + signup.error.message);
+    try {
+      try {
+        await account.createEmailPasswordSession({ email: cleanEmail, password });
+      } catch (loginError) {
+        try {
+          await account.create({ userId: ID.unique(), email: cleanEmail, password, name: displayName.trim() || cleanEmail.split("@")[0] });
+        } catch (createError: any) {
+          if (createError?.code === 409) throw new Error("این ایمیل قبلاً حساب دارد؛ رمز عبور را بررسی کن.");
+          throw createError;
+        }
+        await account.createEmailPasswordSession({ email: cleanEmail, password });
+        const current = await account.get();
+        try {
+          await tablesDB.createRow({
+            databaseId: DATABASE_ID,
+            tableId: "profiles",
+            rowId: current.$id,
+            data: {
+              username: cleanEmail.split("@")[0].slice(0, 30),
+              full_name: displayName.trim() || current.name || cleanEmail.split("@")[0],
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            },
+            permissions: [Permission.read(Role.any()), Permission.update(Role.user(current.$id))]
+          });
+        } catch (profileError) {
+          console.warn("Profile row was not created", profileError);
+        }
       }
-      return;
-    }
-    if (signup.data.session) {
-      setAuthOpen(false); setMessage("");
-    } else {
-      setMessage("حساب ساخته شد. برای فعال‌سازی، ایمیل تأیید را بررسی کن؛ بعد از تأیید با همین ایمیل و رمز وارد می‌شوی.");
+      const current = await account.get();
+      setUser(current.email ?? cleanEmail);
+      setBusy(false); setAuthOpen(false); setMessage("");
+    } catch (error: any) {
+      setBusy(false);
+      setMessage(error?.message || "ورود یا ساخت حساب انجام نشد. دوباره تلاش کن.");
     }
   }
 
   async function publish() {
-    if (!supabase || !file || !title.trim()) return setMessage("عنوان و فایل را وارد کن.");
+    if (!APPWRITE_CONFIGURED || !file || !title.trim()) return setMessage("عنوان و فایل را وارد کن.");
     if (title.trim().length < 3) return setMessage("عنوان منبع باید حداقل ۳ نویسه داشته باشد.");
     if (title.trim().length > 160) return setMessage("عنوان منبع نباید بیشتر از ۱۶۰ نویسه باشد.");
     if (file.size > 20 * 1024 * 1024) return setMessage("حجم فایل نباید بیشتر از ۲۰ مگابایت باشد.");
-    const { data: { user: current }, error: userError } = await supabase.auth.getUser();
-    if (userError || !current) return setMessage("ابتدا وارد حساب کاربری شو.");
     setBusy(true); setMessage("");
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = current.id + "/" + Date.now() + "-" + safeName;
-    const uploaded = await supabase.storage.from("classshare-resources").upload(path, file);
-    if (uploaded.error) { setBusy(false); return setMessage("بارگذاری فایل انجام نشد: " + uploaded.error.message); }
-    const inserted = await supabase.from("resources").insert({
-      title: title.trim(),
-      description: description.trim(),
-      subject,
-      resource_type: resourceType,
-      file_path: path,
-      file_name: file.name,
-      file_size: file.size,
-      uploader_id: current.id,
-      is_published: true
-    });
-    if (inserted.error) {
-      await supabase.storage.from("classshare-resources").remove([path]);
+    let uploadedFileId: string | null = null;
+    try {
+      const current = await account.get();
+      const uploaded = await storage.createFile({
+        bucketId: STORAGE_BUCKET_ID,
+        fileId: ID.unique(),
+        file,
+        permissions: [Permission.read(Role.any()), Permission.update(Role.user(current.$id)), Permission.delete(Role.user(current.$id))]
+      });
+      uploadedFileId = uploaded.$id;
+      await tablesDB.createRow({
+        databaseId: DATABASE_ID,
+        tableId: RESOURCES_TABLE_ID,
+        rowId: ID.unique(),
+        data: {
+          title: title.trim(),
+          description: description.trim(),
+          subject,
+          resource_type: resourceType,
+          file_path: uploaded.$id,
+          file_name: file.name,
+          file_size: file.size,
+          uploader_id: current.$id,
+          is_published: true,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        permissions: [Permission.read(Role.any()), Permission.update(Role.user(current.$id)), Permission.delete(Role.user(current.$id))]
+      });
+      setUploadOpen(false); setTitle(""); setDescription(""); setFile(null); setResourceType("جزوه"); setMessage("");
+      await loadResources();
+    } catch (error: any) {
+      if (uploadedFileId) {
+        try { await storage.deleteFile({ bucketId: STORAGE_BUCKET_ID, fileId: uploadedFileId }); } catch {}
+      }
+      setMessage("انتشار منبع انجام نشد: " + (error?.message || "خطای نامشخص"));
+    } finally {
       setBusy(false);
-      return setMessage("فایل بارگذاری شد اما ثبت منبع انجام نشد: " + inserted.error.message);
     }
-    setBusy(false);
-    setUploadOpen(false); setTitle(""); setDescription(""); setFile(null); setResourceType("جزوه"); setMessage("");
-    await loadResources();
   }
 
   async function download(path?: string | null) {
-    if (!supabase || !path) return;
-    const { data, error } = await supabase.storage.from("classshare-resources").download(path);
-    if (error || !data) return setMessage("دریافت فایل انجام نشد.");
-    const url = URL.createObjectURL(data); const a = document.createElement("a");
-    a.href = url; a.download = path.split("/").pop() || "resource"; a.click(); URL.revokeObjectURL(url);
+    if (!APPWRITE_CONFIGURED || !path) return;
+    try {
+      const url = storage.getFileDownload({ bucketId: STORAGE_BUCKET_ID, fileId: path });
+      const a = document.createElement("a");
+      a.href = url.toString();
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.download = "resource";
+      a.click();
+    } catch (error) {
+      console.error("Appwrite download failed", error);
+      setMessage("دریافت فایل انجام نشد.");
+    }
+  }
+
+  async function logout() {
+    try { await account.deleteSession({ sessionId: "current" }); } catch {}
+    setUser(null);
   }
 
   return <main>
     <nav className="nav"><a className="brand" href="/">Class<span>Share</span></a><div className="navActions">
-      {user ? <><span className="userEmail">{user}</span><button className="ghost" onClick={() => supabase?.auth.signOut()}>خروج</button></> : <button className="ghost" onClick={() => setAuthOpen(true)}>ورود / ثبت‌نام</button>}
+      {user ? <><span className="userEmail">{user}</span><button className="ghost" onClick={logout}>خروج</button></> : <button className="ghost" onClick={() => setAuthOpen(true)}>ورود / ثبت‌نام</button>}
       <button className="primary small" onClick={() => user ? setUploadOpen(true) : setAuthOpen(true)}>＋ انتشار منبع</button>
     </div></nav>
     <section className="hero"><div className="heroText"><div className="eyebrow">یادگیری، باهم بهتره</div>
@@ -139,7 +182,7 @@ export default function Home() {
     </div><div className="heroArt"><div className="artCircle"></div><div className="floating note">✎ <b>جزوه‌های کاربردی</b><small>یادگیری جمعی</small></div><div className="floating stat"><strong>{resources.length.toLocaleString("fa-IR")}</strong><small>منبع آموزشی</small></div><div className="book">C<span>S</span></div></div></section>
     <section className="library" id="library"><div className="sectionHead"><div><div className="eyebrow">کتابخانه جمعی</div><h2>منابع آموزشی</h2><p>چیزی که دنبالش هستی رو پیدا کن.</p></div><span className="count">{filtered.length.toLocaleString("fa-IR")} منبع</span></div>
       <div className="filters"><div className="search"><span>⌕</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجوی جزوه، درس یا موضوع..." /></div><div className="chips">{categories.map(c=><button key={c} className={category===c?"chip active":"chip"} onClick={()=>setCategory(c)}>{c}</button>)}</div></div>
-      {!supabase && <div className="notice">برای فعال‌شدن منابع، متغیرهای اتصال Supabase را در تنظیمات محیطی پروژه وارد کن.</div>}
+      {!APPWRITE_CONFIGURED && <div className="notice">اتصال Appwrite هنوز در تنظیمات محیطی پروژه کامل نشده است.</div>}
       {message && <div className="notice">{message}</div>}
       <div className="resourceGrid">{filtered.map((r,i)=><article className="resource" key={r.id}><div className="resourceTop"><span className="fileIcon">{["▤","∑","⌘","✧"][i%4]}</span><span className="tag">{r.subject || "عمومی"}</span></div><h3>{r.title}</h3><p>{r.description || "منبعی برای یادگیری و مرور بهتر."}</p><div className="resourceFoot"><span>{r.resource_type || r.grade_level || "منبع آموزشی"}</span><button onClick={()=>download(r.file_path)}>دریافت فایل ↙</button></div></article>)}
       {!filtered.length && <div className="empty"><div>◌</div><h3>هنوز منبعی پیدا نشد</h3><p>با تغییر جست‌وجو یا فیلترها دوباره امتحان کن.</p><button className="secondary" onClick={()=>{setSearch("");setCategory("همه")}}>پاک‌کردن فیلترها</button></div>}</div>
