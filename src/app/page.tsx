@@ -272,7 +272,10 @@ export default function Home() {
     <main>
       <header className="siteHeader">
         <div className="headerInner">
-          <Brand />
+          <div className="headerBrandGroup">
+            <Brand />
+            <span className="creatorCredit">ساخته‌شده توسط <a href="https://parsapourakbari.ir" target="_blank" rel="noopener noreferrer">پارسا پوراکبری <span aria-hidden="true">↗</span></a></span>
+          </div>
           <nav className="mainNav">
             <a href="#library">کتابخانه</a>
             <a href="#how">چطور کار می‌کند؟</a>
