@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 
 type Resource = {
   id: string; title: string; description?: string | null; subject?: string | null;
-  grade?: string | null; file_path?: string | null; created_at?: string;
+  grade_level?: string | null; resource_type?: string | null; file_path?: string | null; file_name?: string | null; file_size?: number | null; created_at?: string;
 };
 
 const categories = ["همه", "ریاضی", "فیزیک", "شیمی", "ادبیات", "زبان", "سایر"];
@@ -43,7 +43,7 @@ export default function Home() {
   }, []);
 
   const filtered = useMemo(() => resources.filter(r => {
-    const matchesText = [r.title, r.description, r.subject, r.grade].some(v => v?.toLowerCase().includes(search.toLowerCase()));
+    const matchesText = [r.title, r.description, r.subject, r.grade_level, r.resource_type].some(v => v?.toLowerCase().includes(search.toLowerCase()));
     return matchesText && (category === "همه" || r.subject === category);
   }), [resources, search, category]);
 
@@ -87,20 +87,33 @@ export default function Home() {
 
   async function publish() {
     if (!supabase || !file || !title.trim()) return setMessage("عنوان و فایل را وارد کن.");
-    const { data: { user: current } } = await supabase.auth.getUser();
-    if (!current) return setMessage("ابتدا وارد حساب کاربری شو.");
+    if (file.size > 20 * 1024 * 1024) return setMessage("حجم فایل نباید بیشتر از ۲۰ مگابایت باشد.");
+    const { data: { user: current }, error: userError } = await supabase.auth.getUser();
+    if (userError || !current) return setMessage("ابتدا وارد حساب کاربری شو.");
     setBusy(true); setMessage("");
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const path = current.id + "/" + Date.now() + "-" + safeName;
     const uploaded = await supabase.storage.from("classshare-resources").upload(path, file);
-    if (uploaded.error) { setBusy(false); return setMessage(uploaded.error.message); }
+    if (uploaded.error) { setBusy(false); return setMessage("بارگذاری فایل انجام نشد: " + uploaded.error.message); }
     const inserted = await supabase.from("resources").insert({
-      title: title.trim(), subject, description: description.trim(), file_path: path,
-      uploader_id: current.id, is_published: true
+      title: title.trim(),
+      description: description.trim(),
+      subject,
+      resource_type: "جزوه",
+      file_path: path,
+      file_name: file.name,
+      file_size: file.size,
+      uploader_id: current.id,
+      is_published: true
     });
+    if (inserted.error) {
+      await supabase.storage.from("classshare-resources").remove([path]);
+      setBusy(false);
+      return setMessage("فایل بارگذاری شد اما ثبت منبع انجام نشد: " + inserted.error.message);
+    }
     setBusy(false);
-    if (inserted.error) return setMessage(inserted.error.message);
-    setUploadOpen(false); setTitle(""); setDescription(""); setFile(null); await loadResources();
+    setUploadOpen(false); setTitle(""); setDescription(""); setFile(null); setMessage("");
+    await loadResources();
   }
 
   async function download(path?: string | null) {
@@ -125,7 +138,7 @@ export default function Home() {
       <div className="filters"><div className="search"><span>⌕</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجوی جزوه، درس یا موضوع..." /></div><div className="chips">{categories.map(c=><button key={c} className={category===c?"chip active":"chip"} onClick={()=>setCategory(c)}>{c}</button>)}</div></div>
       {!supabase && <div className="notice">برای فعال‌شدن منابع، متغیرهای اتصال Supabase را در تنظیمات محیطی پروژه وارد کن.</div>}
       {message && <div className="notice">{message}</div>}
-      <div className="resourceGrid">{filtered.map((r,i)=><article className="resource" key={r.id}><div className="resourceTop"><span className="fileIcon">{["▤","∑","⌘","✧"][i%4]}</span><span className="tag">{r.subject || "عمومی"}</span></div><h3>{r.title}</h3><p>{r.description || "منبعی برای یادگیری و مرور بهتر."}</p><div className="resourceFoot"><span>{r.grade || "منبع آموزشی"}</span><button onClick={()=>download(r.file_path)}>دریافت فایل ↙</button></div></article>)}
+      <div className="resourceGrid">{filtered.map((r,i)=><article className="resource" key={r.id}><div className="resourceTop"><span className="fileIcon">{["▤","∑","⌘","✧"][i%4]}</span><span className="tag">{r.subject || "عمومی"}</span></div><h3>{r.title}</h3><p>{r.description || "منبعی برای یادگیری و مرور بهتر."}</p><div className="resourceFoot"><span>{r.resource_type || r.grade_level || "منبع آموزشی"}</span><button onClick={()=>download(r.file_path)}>دریافت فایل ↙</button></div></article>)}
       {!filtered.length && <div className="empty"><div>◌</div><h3>هنوز منبعی پیدا نشد</h3><p>با تغییر جست‌وجو یا فیلترها دوباره امتحان کن.</p><button className="secondary" onClick={()=>{setSearch("");setCategory("همه")}}>پاک‌کردن فیلترها</button></div>}</div>
     </section>
     <footer><a className="brand" href="/">Class<span>Share</span></a><span>دانش وقتی به اشتراک گذاشته می‌شه، ارزشمندتره.</span><small>© {new Date().getFullYear()} ClassShare</small></footer>
