@@ -307,26 +307,38 @@ export default function Home() {
             </div>
             <div className="heroTrust"><span className="trustAvatars"><i>ع</i><i>م</i><i>ن</i></span><span>دانش وقتی به اشتراک گذاشته می‌شود، رشد می‌کند.</span></div>
           </div>
-          <div className="heroVisual" aria-label="تصویر مفهومی کتابخانه دانش ClassShare">
-            <div className="visualAura auraOne" />
-            <div className="visualAura auraTwo" />
-            <div className="visualOrbit orbitOne" />
-            <div className="visualOrbit orbitTwo" />
-            <div className="visualMain">
-              <div className="visualTopline"><span className="visualLiveDot" /> فضای اشتراک دانش</div>
-              <Brand compact />
-              <div className="visualBook">
-                <div className="bookPage pageLeft"><span className="pageLine lineA" /><span className="pageLine lineB" /><span className="pageLine lineC" /></div>
-                <div className="bookSpine" />
-                <div className="bookPage pageRight"><span className="pageLine lineA" /><span className="pageLine lineB" /><span className="pageLine lineC" /></div>
+          <div className="heroVisual heroVisualClean" aria-label="هویت بصری ClassShare؛ کتابی برای اشتراک دانش">
+            <div className="cleanVisualGlow" />
+            <div className="cleanVisualFrame">
+              <div className="cleanVisualTop"><span className="cleanVisualDot" /> کتابخانه‌ی دانش جمعی <span className="cleanVisualIndex">CS / 01</span></div>
+              <div className="cleanBookStage">
+                <div className="cleanBookShadow" />
+                <svg className="cleanBookSvg" viewBox="0 0 360 270" role="img" aria-label="کتاب باز">
+                  <defs>
+                    <linearGradient id="leftPage" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#fff"/><stop offset="1" stopColor="#e9f1e5"/></linearGradient>
+                    <linearGradient id="rightPage" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#f9fcf7"/><stop offset="1" stopColor="#dcebd7"/></linearGradient>
+                    <linearGradient id="bookCover" x1="0" x2="1"><stop stopColor="#0d503a"/><stop offset="1" stopColor="#2b805a"/></linearGradient>
+                  </defs>
+                  <path d="M37 67 Q106 43 174 85 L174 226 Q104 186 37 211Z" fill="url(#bookCover)" opacity=".16" transform="translate(0 10)"/>
+                  <path d="M180 85 Q252 43 323 67 L323 211 Q251 186 180 226Z" fill="url(#bookCover)" opacity=".16" transform="translate(0 10)"/>
+                  <path d="M35 55 Q107 30 178 76 L178 215 Q106 176 35 202Z" fill="url(#leftPage)" stroke="#c9ddc7" strokeWidth="2.5"/>
+                  <path d="M182 76 Q253 30 325 55 L325 202 Q254 176 182 215Z" fill="url(#rightPage)" stroke="#c9ddc7" strokeWidth="2.5"/>
+                  <path d="M180 76 L180 218" stroke="#80aa7c" strokeWidth="7" strokeLinecap="round"/>
+                  <path d="M61 91 Q112 78 151 99 M61 120 Q111 108 151 129 M61 149 Q111 138 151 158" fill="none" stroke="#b8d2b3" strokeWidth="7" strokeLinecap="round"/>
+                  <path d="M208 99 Q254 78 299 91 M208 129 Q254 108 299 120 M208 158 Q254 138 299 149" fill="none" stroke="#b8d2b3" strokeWidth="7" strokeLinecap="round"/>
+                  <path d="M180 39 L186 51 L199 53 L189 62 L192 75 L180 68 L168 75 L171 62 L161 53 L174 51Z" fill="#c6e86b"/>
+                </svg>
+                <span className="bookSpark sparkA">✳</span><span className="bookSpark sparkB">✦</span>
               </div>
-              <div className="visualCaption"><strong>دانش، برای همه</strong><span>DISCOVER · SHARE · GROW</span></div>
-              <div className="visualProgress"><i /><i /><i /><i /><i /></div>
+              <div className="cleanVisualBottom">
+                <span className="cleanVisualRule" />
+                <strong>دانش، بی‌مرز</strong>
+                <p>یادگیری، برای همه</p>
+                <span className="cleanVisualMotto">DISCOVER <i>·</i> SHARE <i>·</i> GROW</span>
+              </div>
             </div>
-            <div className="floatingBadge badgeTop"><span className="badgeSpark">✳</span><span><b>هر موضوعی</b><small>هر ایده‌ای برای کشف</small></span></div>
-            <div className="floatingBadge badgeBottom"><span className="badgeCheck">↗</span><span><b>دانش، بی‌مرز</b><small>یادگیری، برای همه</small></span></div>
-            <div className="visualDot dotOne" /><div className="visualDot dotTwo" />
-            <span className="visualOrbitLabel">01 — SHARE KNOWLEDGE</span>
+            <div className="cleanFloatTag tagDiscover"><span>01</span> کشف دانش تازه</div>
+            <div className="cleanFloatTag tagShare"><span>02</span> اشتراک تجربه‌ها</div>
           </div>
         </div>
         <div className="heroStats">
