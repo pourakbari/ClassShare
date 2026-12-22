@@ -107,18 +107,24 @@ export default function Home() {
     if (title.trim().length < 3) return setMessage("عنوان منبع باید حداقل ۳ نویسه داشته باشد.");
     if (title.trim().length > 160) return setMessage("عنوان منبع نباید بیشتر از ۱۶۰ نویسه باشد.");
     if (file.size > 20 * 1024 * 1024) return setMessage("حجم فایل نباید بیشتر از ۲۰ مگابایت باشد.");
-    setBusy(true); setMessage("");
+    setBusy(true); setMessage("در حال اتصال به حساب کاربری...");
     let uploadedFileId: string | null = null;
+    const withTimeout = <T,>(task: Promise<T>, stage: string) => Promise.race([
+      task,
+      new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error(stage + " بیش از ۹۰ ثانیه طول کشید. اتصال شبکه یا سرویس را بررسی کن و دوباره تلاش کن.")), 90000))
+    ]);
     try {
-      const current = await account.get();
-      const uploaded = await storage.createFile({
+      const current = await withTimeout(account.get(), "دریافت اطلاعات حساب");
+      setMessage("در حال ارسال فایل به فضای ذخیره‌سازی...");
+      const uploaded = await withTimeout(storage.createFile({
         bucketId: STORAGE_BUCKET_ID,
         fileId: ID.unique(),
         file,
         permissions: [Permission.read(Role.any()), Permission.update(Role.user(current.$id)), Permission.delete(Role.user(current.$id))]
-      });
+      }), "بارگذاری فایل");
       uploadedFileId = uploaded.$id;
-      await tablesDB.createRow({
+      setMessage("فایل ارسال شد؛ در حال ثبت مشخصات منبع...");
+      await withTimeout(tablesDB.createRow({
         databaseId: DATABASE_ID,
         tableId: RESOURCES_TABLE_ID,
         rowId: ID.unique(),
@@ -136,7 +142,7 @@ export default function Home() {
           updated_at: new Date().toISOString()
         },
         permissions: [Permission.read(Role.any()), Permission.update(Role.user(current.$id)), Permission.delete(Role.user(current.$id))]
-      });
+      }), "ثبت اطلاعات منبع");
       setUploadOpen(false); setTitle(""); setDescription(""); setFile(null); setResourceType("جزوه"); setMessage("");
       await loadResources();
     } catch (error: any) {
