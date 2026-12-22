@@ -406,12 +406,25 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="howSection" id="how">
-        <div className="howIntro"><div className="sectionEyebrow">ساده و جمعی</div><h2>سه قدم برای<br /><span>یادگیری بیشتر.</span></h2></div>
-        <div className="howSteps">
-          <div className="howStep"><span className="stepNo">01</span><div className="stepIcon">⌕</div><h3>کشف کن</h3><p>منابع را جست‌وجو کن و با برچسب‌ها به موضوعات موردعلاقه‌ات برس.</p></div>
-          <div className="howStep"><span className="stepNo">02</span><div className="stepIcon">↥</div><h3>به اشتراک بگذار</h3><p>فایل خودت را بارگذاری کن و برچسب‌های پیشنهادی یا دلخواهت را اضافه کن.</p></div>
-          <div className="howStep"><span className="stepNo">03</span><div className="stepIcon">✳</div><h3>رشد بده</h3><p>دانشی که به اشتراک می‌گذاری می‌تواند مسیر یادگیری فرد دیگری را بهتر کند.</p></div>
+      <section className="howSection howSectionFixed" id="how">
+        <div className="howIntro howIntroFixed">
+          <div className="sectionEyebrow">از کشف تا رشد</div>
+          <h2>یادگیری در <span>سه قدم ساده</span></h2>
+          <p>دانش را پیدا کن، با دیگران به اشتراک بگذار و به رشد جمعی کمک کن.</p>
+        </div>
+        <div className="howSteps howStepsFixed">
+          <article className="howStep howStepFixed">
+            <div className="stepCardTop"><span className="stepNo">01</span><span className="stepIcon" aria-hidden="true">⌕</span></div>
+            <h3>کشف کن</h3><p>منابع را جست‌وجو کن و با برچسب‌ها به موضوعات موردعلاقه‌ات برس.</p>
+          </article>
+          <article className="howStep howStepFixed">
+            <div className="stepCardTop"><span className="stepNo">02</span><span className="stepIcon" aria-hidden="true">↥</span></div>
+            <h3>به اشتراک بگذار</h3><p>فایل خودت را بارگذاری کن و برچسب‌های پیشنهادی یا دلخواهت را اضافه کن.</p>
+          </article>
+          <article className="howStep howStepFixed">
+            <div className="stepCardTop"><span className="stepNo">03</span><span className="stepIcon" aria-hidden="true">✳</span></div>
+            <h3>رشد بده</h3><p>دانشی که به اشتراک می‌گذاری می‌تواند مسیر یادگیری فرد دیگری را بهتر کند.</p>
+          </article>
         </div>
       </section>
 
