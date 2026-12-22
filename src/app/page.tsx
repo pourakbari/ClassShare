@@ -5,16 +5,73 @@ import { account, tablesDB, storage, APPWRITE_CONFIGURED, DATABASE_ID, RESOURCES
 import { ID, Permission, Role, Query } from "appwrite";
 
 type Resource = {
-  id: string; title: string; description?: string | null; subject?: string | null;
-  grade_level?: string | null; resource_type?: string | null; file_path?: string | null; file_name?: string | null; file_size?: number | null; created_at?: string;
+  id: string;
+  title: string;
+  description?: string | null;
+  subject?: string | null;
+  resource_type?: string | null;
+  file_path?: string | null;
+  file_name?: string | null;
+  file_size?: number | null;
+  created_at?: string;
+  tags: string[];
 };
 
-const categories = ["همه", "ریاضی", "فیزیک", "شیمی", "ادبیات", "زبان", "سایر"];
+const suggestedTags = [
+  "ریاضی", "فیزیک", "شیمی", "زیست‌شناسی", "برنامه‌نویسی", "هوش مصنوعی",
+  "زبان انگلیسی", "ادبیات", "کنکور", "نمونه‌سؤال", "جزوه", "کتاب",
+  "مهندسی", "رباتیک", "نجوم", "تاریخ", "اقتصاد", "هنر", "پروژه", "دانشگاه"
+];
+
+function Brand({ compact = false }: { compact?: boolean }) {
+  return (
+    <a className={"brand" + (compact ? " brandCompact" : "")} href="/" aria-label="ClassShare خانه">
+      <span className="brandMark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="img">
+          <path d="M7.5 12.5c6.6-2.2 12.2-1.1 16.5 3.1v22c-4.3-4.2-9.9-5.3-16.5-3.1z" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinejoin="round"/>
+          <path d="M40.5 12.5c-6.6-2.2-12.2-1.1-16.5 3.1v22c4.3-4.2 9.9-5.3 16.5-3.1z" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinejoin="round"/>
+          <path d="M24 15.7v21.8" stroke="#D7F36B" strokeWidth="2.7" strokeLinecap="round"/>
+          <path d="M12.5 19.5c3.4-.7 6.1-.1 8.3 1.6M35.5 19.5c-3.4-.7-6.1-.1-8.3 1.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+          <path d="M24 7.3l2 3.4 3.8.8-2.6 2.8.4 3.8-3.6-1.7-3.6 1.7.4-3.8-2.6-2.8 3.8-.8z" fill="#D7F36B"/>
+        </svg>
+      </span>
+      <span className="brandWord">Class<span>Share</span></span>
+    </a>
+  );
+}
+
+function getResourceTags(raw: any): string[] {
+  if (Array.isArray(raw.tags)) return raw.tags.filter((tag: unknown): tag is string => typeof tag === "string" && tag.trim().length > 0);
+  if (typeof raw.tags === "string") {
+    try {
+      const parsed = JSON.parse(raw.tags);
+      if (Array.isArray(parsed)) return parsed.filter((tag: unknown): tag is string => typeof tag === "string" && tag.trim().length > 0);
+    } catch {}
+  }
+  return raw.subject ? [String(raw.subject)] : [];
+}
+
+function formatSize(bytes?: number | null) {
+  if (!bytes) return "فایل آموزشی";
+  if (bytes < 1024) return bytes + " بایت";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " کیلوبایت";
+  return (bytes / (1024 * 1024)).toFixed(1) + " مگابایت";
+}
+
+function fileKind(name?: string | null) {
+  const ext = name?.split(".").pop()?.toLowerCase();
+  if (ext === "pdf") return "PDF";
+  if (["doc", "docx"].includes(ext || "")) return "DOC";
+  if (["ppt", "pptx"].includes(ext || "")) return "PPT";
+  if (["xls", "xlsx"].includes(ext || "")) return "XLS";
+  if (["jpg", "jpeg", "png"].includes(ext || "")) return "IMG";
+  return "FILE";
+}
 
 export default function Home() {
   const [resources, setResources] = useState<Resource[]>([]);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("همه");
+  const [activeTag, setActiveTag] = useState("همه");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -23,9 +80,10 @@ export default function Home() {
   const [authOpen, setAuthOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [title, setTitle] = useState("");
-  const [subject, setSubject] = useState("ریاضی");
   const [resourceType, setResourceType] = useState("جزوه");
   const [description, setDescription] = useState("");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -38,7 +96,12 @@ export default function Home() {
         tableId: RESOURCES_TABLE_ID,
         queries: [Query.equal("is_published", true), Query.orderDesc("created_at"), Query.limit(100)]
       });
-      setResources(result.rows as unknown as Resource[]);
+      const mapped = result.rows.map((row: any) => ({
+        ...row,
+        id: row.$id || row.id,
+        tags: getResourceTags(row)
+      })) as Resource[];
+      setResources(mapped);
     } catch (error) {
       console.error("Appwrite resource load failed", error);
       setMessage("دریافت منابع انجام نشد. کمی بعد دوباره تلاش کن.");
@@ -48,15 +111,37 @@ export default function Home() {
   useEffect(() => {
     void loadResources();
     if (!APPWRITE_CONFIGURED) return;
-    account.get()
-      .then(current => setUser(current.email ?? null))
-      .catch(() => setUser(null));
+    account.get().then(current => setUser(current.email ?? null)).catch(() => setUser(null));
   }, []);
 
-  const filtered = useMemo(() => resources.filter(r => {
-    const matchesText = [r.title, r.description, r.subject, r.grade_level, r.resource_type].some(v => v?.toLowerCase().includes(search.toLowerCase()));
-    return matchesText && (category === "همه" || r.subject === category);
-  }), [resources, search, category]);
+  const availableTags = useMemo(() => {
+    return Array.from(new Set(resources.flatMap(resource => resource.tags))).sort((a, b) => a.localeCompare(b, "fa"));
+  }, [resources]);
+
+  const filtered = useMemo(() => resources.filter(resource => {
+    const text = [resource.title, resource.description, resource.subject, resource.file_name, resource.resource_type, ...resource.tags]
+      .filter(Boolean).join(" ").toLowerCase();
+    const matchesText = text.includes(search.trim().toLowerCase());
+    const matchesTag = activeTag === "همه" || resource.tags.includes(activeTag);
+    return matchesText && matchesTag;
+  }), [resources, search, activeTag]);
+
+  function addTag(value: string) {
+    const clean = value.trim().replace(/^#/, "").replace(/\s+/g, " ");
+    if (!clean) return;
+    if (clean.length > 64) {
+      setMessage("هر برچسب می‌تواند حداکثر ۶۴ نویسه داشته باشد.");
+      return;
+    }
+    setSelectedTags(current => current.some(tag => tag.toLocaleLowerCase() === clean.toLocaleLowerCase()) ? current : [...current, clean]);
+    setTagInput("");
+    setMessage("");
+  }
+
+  function toggleSuggestedTag(tag: string) {
+    setSelectedTags(current => current.includes(tag) ? current.filter(item => item !== tag) : [...current, tag]);
+    setMessage("");
+  }
 
   async function authenticate() {
     if (!APPWRITE_CONFIGURED) return setMessage("اتصال Appwrite هنوز در تنظیمات سایت کامل نشده است.");
@@ -67,7 +152,7 @@ export default function Home() {
     try {
       try {
         await account.createEmailPasswordSession({ email: cleanEmail, password });
-      } catch (loginError) {
+      } catch {
         try {
           await account.create({ userId: ID.unique(), email: cleanEmail, password, name: displayName.trim() || cleanEmail.split("@")[0] });
         } catch (createError: any) {
@@ -111,7 +196,7 @@ export default function Home() {
     let uploadedFileId: string | null = null;
     const withTimeout = <T,>(task: Promise<T>, stage: string) => Promise.race([
       task,
-      new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error(stage + " بیش از ۹۰ ثانیه طول کشید. اتصال شبکه یا سرویس را بررسی کن و دوباره تلاش کن.")), 90000))
+      new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error(stage + " بیش از ۹۰ ثانیه طول کشید. اتصال شبکه یا سرویس را بررسی کن.")), 90000))
     ]);
     try {
       const current = await withTimeout(account.get(), "دریافت اطلاعات حساب");
@@ -136,7 +221,8 @@ export default function Home() {
         data: {
           title: title.trim(),
           description: description.trim(),
-          subject,
+          subject: selectedTags[0] || "عمومی",
+          tags: selectedTags,
           resource_type: resourceType,
           file_path: uploaded.$id,
           file_name: file.name,
@@ -148,7 +234,9 @@ export default function Home() {
         },
         permissions: [Permission.read(Role.any()), Permission.update(Role.user(current.$id)), Permission.delete(Role.user(current.$id))]
       }), "ثبت اطلاعات منبع");
-      setUploadOpen(false); setTitle(""); setDescription(""); setFile(null); setResourceType("جزوه"); setMessage("");
+      setUploadOpen(false);
+      setTitle(""); setDescription(""); setFile(null); setSelectedTags([]); setTagInput(""); setResourceType("جزوه"); setMessage("");
+      setActiveTag("همه");
       await loadResources();
     } catch (error: any) {
       if (uploadedFileId) {
@@ -164,12 +252,11 @@ export default function Home() {
     if (!APPWRITE_CONFIGURED || !path) return;
     try {
       const url = storage.getFileDownload({ bucketId: STORAGE_BUCKET_ID, fileId: path });
-      const a = document.createElement("a");
-      a.href = url.toString();
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      a.download = "resource";
-      a.click();
+      const anchor = document.createElement("a");
+      anchor.href = url.toString();
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      anchor.click();
     } catch (error) {
       console.error("Appwrite download failed", error);
       setMessage("دریافت فایل انجام نشد.");
@@ -181,25 +268,191 @@ export default function Home() {
     setUser(null);
   }
 
-  return <main>
-    <nav className="nav"><a className="brand" href="/">Class<span>Share</span></a><div className="navActions">
-      {user ? <><span className="userEmail">{user}</span><button className="ghost" onClick={logout}>خروج</button></> : <button className="ghost" onClick={() => setAuthOpen(true)}>ورود / ثبت‌نام</button>}
-      <button className="primary small" onClick={() => user ? setUploadOpen(true) : setAuthOpen(true)}>＋ انتشار منبع</button>
-    </div></nav>
-    <section className="hero"><div className="heroText"><div className="eyebrow">یادگیری، باهم بهتره</div>
-      <h1>دانشت رو به اشتراک بذار.<br/><em>از دیگران یاد بگیر.</em></h1>
-      <p>جزوه‌ها، نمونه‌سؤال‌ها و منابع آموزشی مفید رو پیدا کن یا چیزهایی که بلدی با بقیه به اشتراک بذار.</p>
-      <div className="heroActions"><button className="primary" onClick={() => document.getElementById("library")?.scrollIntoView({behavior:"smooth"})}>مشاهده منابع <span>←</span></button><button className="secondary" onClick={() => user ? setUploadOpen(true) : setAuthOpen(true)}>＋ انتشار منبع</button></div>
-    </div><div className="heroArt"><div className="artCircle"></div><div className="floating note">✎ <b>جزوه‌های کاربردی</b><small>یادگیری جمعی</small></div><div className="floating stat"><strong>{resources.length.toLocaleString("fa-IR")}</strong><small>منبع آموزشی</small></div><div className="book">C<span>S</span></div></div></section>
-    <section className="library" id="library"><div className="sectionHead"><div><div className="eyebrow">کتابخانه جمعی</div><h2>منابع آموزشی</h2><p>چیزی که دنبالش هستی رو پیدا کن.</p></div><span className="count">{filtered.length.toLocaleString("fa-IR")} منبع</span></div>
-      <div className="filters"><div className="search"><span>⌕</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجوی جزوه، درس یا موضوع..." /></div><div className="chips">{categories.map(c=><button key={c} className={category===c?"chip active":"chip"} onClick={()=>setCategory(c)}>{c}</button>)}</div></div>
-      {!APPWRITE_CONFIGURED && <div className="notice">اتصال Appwrite هنوز در تنظیمات محیطی پروژه کامل نشده است.</div>}
-      {message && <div className="notice">{message}</div>}
-      <div className="resourceGrid">{filtered.map((r,i)=><article className="resource" key={r.id}><div className="resourceTop"><span className="fileIcon">{["▤","∑","⌘","✧"][i%4]}</span><span className="tag">{r.subject || "عمومی"}</span></div><h3>{r.title}</h3><p>{r.description || "منبعی برای یادگیری و مرور بهتر."}</p><div className="resourceFoot"><span>{r.resource_type || r.grade_level || "منبع آموزشی"}</span><button onClick={()=>download(r.file_path)}>دریافت فایل ↙</button></div></article>)}
-      {!filtered.length && <div className="empty"><div>◌</div><h3>هنوز منبعی پیدا نشد</h3><p>با تغییر جست‌وجو یا فیلترها دوباره امتحان کن.</p><button className="secondary" onClick={()=>{setSearch("");setCategory("همه")}}>پاک‌کردن فیلترها</button></div>}</div>
-    </section>
-    <footer><a className="brand" href="/">Class<span>Share</span></a><span>دانش وقتی به اشتراک گذاشته می‌شه، ارزشمندتره.</span><small>© {new Date().getFullYear()} ClassShare</small></footer>
-    {authOpen && <div className="overlay" onClick={()=>setAuthOpen(false)}><div className="modal authModal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setAuthOpen(false)}>×</button><div className="authMark">CS</div><div className="eyebrow">حساب کاربری ClassShare</div><h2>یادگیری رو ادامه بده.</h2><p className="authIntro">با ایمیل و رمز وارد شو؛ اگر اولین باره، حسابت به‌صورت خودکار ساخته می‌شه.</p><label className="fieldLabel">نام نمایشی <span>اختیاری</span><input type="text" placeholder="مثلاً پارسا" value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label><label className="fieldLabel">ایمیل<input type="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="fieldLabel">رمز عبور<div className="passwordWrap"><input type={showPassword?"text":"password"} autoComplete="current-password" placeholder="حداقل ۸ نویسه" value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" onClick={()=>setShowPassword(v=>!v)}>{showPassword?"پنهان":"نمایش"}</button></div></label><button className="primary full authSubmit" disabled={busy} onClick={authenticate}>{busy?"در حال بررسی...":"ادامه"}</button>{message && <p className="formMessage">{message}</p>}<p className="authFine">با ادامه، شرایط استفاده و حریم خصوصی ClassShare را می‌پذیری.</p></div></div>}
-    {uploadOpen && <div className="overlay" onClick={()=>setUploadOpen(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setUploadOpen(false)}>×</button><div className="eyebrow">به اشتراک بگذار</div><h2>انتشار منبع جدید</h2><input placeholder="عنوان منبع" value={title} onChange={e=>setTitle(e.target.value)}/><select value={subject} onChange={e=>setSubject(e.target.value)}>{categories.slice(1).map(c=><option key={c}>{c}</option>)}</select><select value={resourceType} onChange={e=>setResourceType(e.target.value)}><option value="جزوه">جزوه</option><option value="نمونه‌سؤال">نمونه‌سؤال</option><option value="خلاصه">خلاصه</option><option value="تمرین">تمرین</option><option value="کتاب">کتاب</option><option value="سایر">سایر</option></select><textarea placeholder="توضیح کوتاه (اختیاری)" value={description} onChange={e=>setDescription(e.target.value)}/><label className="filePick">انتخاب فایل (حداکثر ۲۰ مگابایت)<input type="file" onChange={e=>setFile(e.target.files?.[0] || null)}/></label><button className="primary full" disabled={busy} onClick={publish}>{busy?"در حال انتشار...":"انتشار منبع"}</button>{message && <p className="formMessage">{message}</p>}</div></div>}
-  </main>;
+  return (
+    <main>
+      <header className="siteHeader">
+        <div className="headerInner">
+          <Brand />
+          <nav className="mainNav">
+            <a href="#library">کتابخانه</a>
+            <a href="#how">چطور کار می‌کند؟</a>
+          </nav>
+          <div className="headerActions">
+            {user ? (
+              <>
+                <span className="userPill" title={user}><span className="userDot" />{user}</span>
+                <button className="textButton" onClick={logout}>خروج</button>
+              </>
+            ) : <button className="textButton" onClick={() => setAuthOpen(true)}>ورود</button>}
+            <button className="primaryButton headerUpload" onClick={() => user ? setUploadOpen(true) : setAuthOpen(true)}>
+              <span className="plusIcon">＋</span> انتشار منبع
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section className="heroSection">
+        <div className="heroGlow" />
+        <div className="heroInner">
+          <div className="heroCopy">
+            <div className="heroEyebrow"><span className="eyebrowLine" />یادگیری، باهم بهتره</div>
+            <h1>دانشت را<br /><span>به اشتراک بگذار.</span></h1>
+            <p className="heroLead">یک کتابخانه‌ی جمعی برای جزوه‌ها، ایده‌ها و منابعی که یادگیری را ساده‌تر می‌کنند. پیدا کن، یاد بگیر و چیزی به دانش دیگران اضافه کن.</p>
+            <div className="heroButtons">
+              <button className="primaryButton heroPrimary" onClick={() => document.getElementById("library")?.scrollIntoView({ behavior: "smooth" })}>گشت‌وگذار در کتابخانه <span>←</span></button>
+              <button className="secondaryButton" onClick={() => user ? setUploadOpen(true) : setAuthOpen(true)}>＋ بارگذاری منبع</button>
+            </div>
+            <div className="heroTrust"><span className="trustAvatars"><i>ع</i><i>م</i><i>ن</i></span><span>دانش وقتی به اشتراک گذاشته می‌شود، رشد می‌کند.</span></div>
+          </div>
+          <div className="heroVisual" aria-label="نماد کتابخانه منابع آموزشی">
+            <div className="visualOrbit orbitOne" />
+            <div className="visualOrbit orbitTwo" />
+            <div className="visualMain">
+              <Brand compact />
+              <div className="visualBook">
+                <div className="bookPage pageLeft"><span className="pageLine lineA" /><span className="pageLine lineB" /><span className="pageLine lineC" /></div>
+                <div className="bookSpine" />
+                <div className="bookPage pageRight"><span className="pageLine lineA" /><span className="pageLine lineB" /><span className="pageLine lineC" /></div>
+              </div>
+              <div className="visualCaption"><strong>دانش، برای همه</strong><span>Explore · Share · Learn</span></div>
+            </div>
+            <div className="floatingBadge badgeTop"><span className="badgeSpark">✳</span><span>هر موضوعی، هر ایده‌ای</span></div>
+            <div className="floatingBadge badgeBottom"><span className="badgeCheck">✓</span><span>برچسب‌های دلخواه تو</span></div>
+            <div className="visualDot dotOne" /><div className="visualDot dotTwo" />
+          </div>
+        </div>
+        <div className="heroStats">
+          <div><strong>{resources.length.toLocaleString("fa-IR")}</strong><span>منبع منتشرشده</span></div>
+          <span className="statsDivider" />
+          <div><strong>{availableTags.length.toLocaleString("fa-IR")}</strong><span>برچسب موضوعی</span></div>
+          <span className="statsDivider" />
+          <div><strong>∞</strong><span>موضوع برای کشف</span></div>
+        </div>
+      </section>
+
+      <section className="librarySection" id="library">
+        <div className="sectionIntro">
+          <div><div className="sectionEyebrow">کتابخانه‌ی ClassShare</div><h2>چیزی برای یادگرفتن پیدا کن.</h2><p>میان منابع جست‌وجو کن یا با انتخاب یک برچسب، دقیق‌تر به موضوع دلخواهت برس.</p></div>
+          <button className="secondaryButton addResourceInline" onClick={() => user ? setUploadOpen(true) : setAuthOpen(true)}>＋ افزودن منبع</button>
+        </div>
+
+        <div className="libraryToolbar">
+          <label className="searchBox">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
+            <input value={search} onChange={event => setSearch(event.target.value)} placeholder="جست‌وجوی عنوان، توضیح یا برچسب..." />
+            {search && <button type="button" onClick={() => setSearch("")} aria-label="پاک کردن جست‌وجو">×</button>}
+          </label>
+          <span className="resultCount">{filtered.length.toLocaleString("fa-IR")} نتیجه</span>
+        </div>
+
+        <div className="tagFilterArea">
+          <span className="filterLabel">مرور بر اساس برچسب</span>
+          <div className="tagFilters">
+            <button className={"filterChip" + (activeTag === "همه" ? " selected" : "")} onClick={() => setActiveTag("همه")}>همه منابع</button>
+            {availableTags.map(tag => <button key={tag} className={"filterChip" + (activeTag === tag ? " selected" : "")} onClick={() => setActiveTag(tag)}>#{tag}</button>)}
+          </div>
+        </div>
+
+        {message && !uploadOpen && !authOpen && <div className="notice">{message}</div>}
+        {!APPWRITE_CONFIGURED && <div className="notice">اتصال Appwrite هنوز در تنظیمات محیطی پروژه کامل نشده است.</div>}
+
+        <div className="resourceGrid">
+          {filtered.map((resource, index) => (
+            <article className="resourceCard" key={resource.id}>
+              <div className="cardTopline">
+                <span className={"fileBadge file" + fileKind(resource.file_name)}>{fileKind(resource.file_name)}</span>
+                <span className="cardIndex">{String(index + 1).padStart(2, "0")}</span>
+              </div>
+              <h3>{resource.title}</h3>
+              <p className="cardDescription">{resource.description || "این منبع را برای یادگیری و مرور بهتر به اشتراک گذاشته‌اند."}</p>
+              <div className="cardTags">
+                {resource.tags.slice(0, 4).map(tag => <button key={tag} onClick={() => setActiveTag(tag)}>#{tag}</button>)}
+                {resource.tags.length > 4 && <span>+{resource.tags.length - 4}</span>}
+              </div>
+              <div className="cardFooter">
+                <div className="fileMeta"><span>{resource.resource_type || "منبع آموزشی"}</span><i /> <span>{formatSize(resource.file_size)}</span></div>
+                <button className="downloadButton" onClick={() => download(resource.file_path)} aria-label={"دریافت " + resource.title}><span>دریافت</span><b>↓</b></button>
+              </div>
+            </article>
+          ))}
+          {!filtered.length && (
+            <div className="emptyState">
+              <div className="emptyIcon">⌕</div>
+              <h3>{search || activeTag !== "همه" ? "چیزی با این مشخصات پیدا نشد" : "کتابخانه هنوز خالی است"}</h3>
+              <p>{search || activeTag !== "همه" ? "عبارت جست‌وجو یا برچسب دیگری را امتحان کن." : "اولین منبع را منتشر کن تا کتابخانه شکل بگیرد."}</p>
+              <button className="secondaryButton" onClick={() => { setSearch(""); setActiveTag("همه"); }}>نمایش همه منابع</button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="howSection" id="how">
+        <div className="howIntro"><div className="sectionEyebrow">ساده و جمعی</div><h2>سه قدم برای<br /><span>یادگیری بیشتر.</span></h2></div>
+        <div className="howSteps">
+          <div className="howStep"><span className="stepNo">01</span><div className="stepIcon">⌕</div><h3>کشف کن</h3><p>منابع را جست‌وجو کن و با برچسب‌ها به موضوعات موردعلاقه‌ات برس.</p></div>
+          <div className="howStep"><span className="stepNo">02</span><div className="stepIcon">↥</div><h3>به اشتراک بگذار</h3><p>فایل خودت را بارگذاری کن و برچسب‌های پیشنهادی یا دلخواهت را اضافه کن.</p></div>
+          <div className="howStep"><span className="stepNo">03</span><div className="stepIcon">✳</div><h3>رشد بده</h3><p>دانشی که به اشتراک می‌گذاری می‌تواند مسیر یادگیری فرد دیگری را بهتر کند.</p></div>
+        </div>
+      </section>
+
+      <footer className="siteFooter">
+        <div className="footerBrand"><Brand /><p>دانش وقتی به اشتراک گذاشته می‌شود، ارزشمندتر است.</p></div>
+        <span className="footerNote">ساخته‌شده برای یادگیری جمعی <b>✳</b></span>
+        <small>© {new Date().getFullYear()} ClassShare</small>
+      </footer>
+
+      {authOpen && (
+        <div className="modalOverlay" onClick={() => !busy && setAuthOpen(false)}>
+          <div className="modalCard authCard" onClick={event => event.stopPropagation()}>
+            <button className="modalClose" onClick={() => !busy && setAuthOpen(false)}>×</button>
+            <Brand />
+            <div className="modalEyebrow">حساب کاربری ClassShare</div>
+            <h2>به جمع یادگیرنده‌ها بپیوند.</h2>
+            <p className="modalIntro">با ایمیل و رمز وارد شو؛ اگر اولین بار است، حسابت به‌صورت خودکار ساخته می‌شود.</p>
+            <label className="formField">نام نمایشی <em>اختیاری</em><input type="text" placeholder="مثلاً پارسا" value={displayName} onChange={event => setDisplayName(event.target.value)} /></label>
+            <label className="formField">ایمیل<input type="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={event => setEmail(event.target.value)} /></label>
+            <label className="formField">رمز عبور<div className="passwordField"><input type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="حداقل ۸ نویسه" value={password} onChange={event => setPassword(event.target.value)} /><button type="button" onClick={() => setShowPassword(value => !value)}>{showPassword ? "پنهان" : "نمایش"}</button></div></label>
+            <button className="primaryButton modalSubmit" disabled={busy} onClick={authenticate}>{busy ? "در حال بررسی..." : "ادامه"}</button>
+            {message && <p className="formMessage">{message}</p>}
+          </div>
+        </div>
+      )}
+
+      {uploadOpen && (
+        <div className="modalOverlay" onClick={() => !busy && setUploadOpen(false)}>
+          <div className="modalCard uploadCard" onClick={event => event.stopPropagation()}>
+            <button className="modalClose" onClick={() => !busy && setUploadOpen(false)}>×</button>
+            <div className="modalEyebrow">دانشت را به اشتراک بگذار</div>
+            <h2>منبع تازه‌ای اضافه کن.</h2>
+            <p className="modalIntro">موضوع محدود نیست؛ هر برچسب مرتبطی که لازم داری بساز.</p>
+            <label className="formField">عنوان منبع<input placeholder="مثلاً خلاصه فصل اول فیزیک" value={title} onChange={event => setTitle(event.target.value)} /></label>
+            <label className="formField">نوع منبع<select value={resourceType} onChange={event => setResourceType(event.target.value)}><option value="جزوه">جزوه</option><option value="نمونه‌سؤال">نمونه‌سؤال</option><option value="خلاصه">خلاصه</option><option value="تمرین">تمرین</option><option value="کتاب">کتاب</option><option value="پروژه">پروژه</option><option value="سایر">سایر</option></select></label>
+            <div className="formField">
+              <span>برچسب‌ها <em>چند انتخابی و بدون محدودیت تعداد</em></span>
+              <div className="tagComposer">
+                {selectedTags.map(tag => <span className="selectedTag" key={tag}>#{tag}<button type="button" onClick={() => setSelectedTags(current => current.filter(item => item !== tag))} aria-label={"حذف " + tag}>×</button></span>)}
+                <input value={tagInput} onChange={event => setTagInput(event.target.value)} onKeyDown={event => {
+                  if (event.key === "Enter" || event.key === ",") { event.preventDefault(); addTag(tagInput); }
+                }} placeholder="برچسب دلخواه را بنویس و Enter بزن..." />
+                {tagInput.trim() && <button className="addTagButton" type="button" onClick={() => addTag(tagInput)}>افزودن</button>}
+              </div>
+              <div className="suggestionHeader"><span>پیشنهادها</span><small>انتخاب کن یا برچسب خودت را بساز</small></div>
+              <div className="suggestionTags">
+                {suggestedTags.map(tag => <button type="button" key={tag} className={selectedTags.includes(tag) ? "suggestionTag picked" : "suggestionTag"} onClick={() => toggleSuggestedTag(tag)}>{selectedTags.includes(tag) ? "✓ " : "+ "}{tag}</button>)}
+              </div>
+            </div>
+            <label className="formField">توضیح کوتاه <em>اختیاری</em><textarea placeholder="این منبع درباره چیست؟" value={description} onChange={event => setDescription(event.target.value)} rows={3} /></label>
+            <label className="uploadDrop">
+              <span className="uploadIcon">↥</span>
+              <strong>{file ? file.name : "فایل خود را انتخاب کن"}</strong>
+              <small>{file ? formatSize(file.size) : "PDF، Word، PowerPoint، Excel یا تصویر · حداکثر ۲۰ مگابایت"}</small>
+              <input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xlsx,.jpg,.jpeg,.png" onChange={event => setFile(event.target.files?.[0] || null)} />
+            </label>
+            <button className="primaryButton modalSubmit" disabled={busy} onClick={publish}>{busy ? "در حال انتشار..." : "انتشار منبع"}</button>
+            {message && <p className="formMessage">{message}</p>}
+          </div>
+        </div>
+      )}
+    </main>
+  );
 }
