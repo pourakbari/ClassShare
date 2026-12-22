@@ -116,12 +116,17 @@ export default function Home() {
     try {
       const current = await withTimeout(account.get(), "دریافت اطلاعات حساب");
       setMessage("در حال ارسال فایل به فضای ذخیره‌سازی...");
-      const uploaded = await withTimeout(storage.createFile({
-        bucketId: STORAGE_BUCKET_ID,
-        fileId: ID.unique(),
-        file,
-        permissions: [Permission.read(Role.any()), Permission.update(Role.user(current.$id)), Permission.delete(Role.user(current.$id))]
-      }), "بارگذاری فایل");
+      const jwt = await withTimeout(account.createJWT(), "ایجاد دسترسی امن بارگذاری");
+      const uploadForm = new FormData();
+      uploadForm.append("file", file);
+      const uploadResponse = await withTimeout(fetch("/api/upload", {
+        method: "POST",
+        headers: { "x-appwrite-jwt": jwt.jwt },
+        body: uploadForm
+      }), "ارسال فایل به سرور ClassShare");
+      const uploadResult = await uploadResponse.json();
+      if (!uploadResponse.ok) throw new Error(uploadResult?.message || "بارگذاری فایل انجام نشد.");
+      const uploaded = uploadResult as { $id: string };
       uploadedFileId = uploaded.$id;
       setMessage("فایل ارسال شد؛ در حال ثبت مشخصات منبع...");
       await withTimeout(tablesDB.createRow({
