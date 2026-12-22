@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     const uploaded = await storage.createFile({
       bucketId,
       fileId: ID.unique(),
-      file: InputFile.fromBuffer(Buffer.from(await file.arrayBuffer()), file.name, file.type || "application/octet-stream"),
+      file: InputFile.fromBuffer(Buffer.from(await file.arrayBuffer()), file.name),
       permissions: [
         Permission.read(Role.any()),
         Permission.update(Role.user(current.$id)),
