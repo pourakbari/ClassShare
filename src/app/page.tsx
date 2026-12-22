@@ -307,21 +307,26 @@ export default function Home() {
             </div>
             <div className="heroTrust"><span className="trustAvatars"><i>ع</i><i>م</i><i>ن</i></span><span>دانش وقتی به اشتراک گذاشته می‌شود، رشد می‌کند.</span></div>
           </div>
-          <div className="heroVisual" aria-label="نماد کتابخانه منابع آموزشی">
+          <div className="heroVisual" aria-label="تصویر مفهومی کتابخانه دانش ClassShare">
+            <div className="visualAura auraOne" />
+            <div className="visualAura auraTwo" />
             <div className="visualOrbit orbitOne" />
             <div className="visualOrbit orbitTwo" />
             <div className="visualMain">
+              <div className="visualTopline"><span className="visualLiveDot" /> فضای اشتراک دانش</div>
               <Brand compact />
               <div className="visualBook">
                 <div className="bookPage pageLeft"><span className="pageLine lineA" /><span className="pageLine lineB" /><span className="pageLine lineC" /></div>
                 <div className="bookSpine" />
                 <div className="bookPage pageRight"><span className="pageLine lineA" /><span className="pageLine lineB" /><span className="pageLine lineC" /></div>
               </div>
-              <div className="visualCaption"><strong>دانش، برای همه</strong><span>Explore · Share · Learn</span></div>
+              <div className="visualCaption"><strong>دانش، برای همه</strong><span>DISCOVER · SHARE · GROW</span></div>
+              <div className="visualProgress"><i /><i /><i /><i /><i /></div>
             </div>
-            <div className="floatingBadge badgeTop"><span className="badgeSpark">✳</span><span>هر موضوعی، هر ایده‌ای</span></div>
-            <div className="floatingBadge badgeBottom"><span className="badgeCheck">✓</span><span>برچسب‌های دلخواه تو</span></div>
+            <div className="floatingBadge badgeTop"><span className="badgeSpark">✳</span><span><b>هر موضوعی</b><small>هر ایده‌ای برای کشف</small></span></div>
+            <div className="floatingBadge badgeBottom"><span className="badgeCheck">↗</span><span><b>دانش، بی‌مرز</b><small>یادگیری، برای همه</small></span></div>
             <div className="visualDot dotOne" /><div className="visualDot dotTwo" />
+            <span className="visualOrbitLabel">01 — SHARE KNOWLEDGE</span>
           </div>
         </div>
         <div className="heroStats">
