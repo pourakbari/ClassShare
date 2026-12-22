@@ -58,6 +58,11 @@ export default function Home() {
       setBusy(false); setAuthOpen(false); setMessage("");
       return;
     }
+    if (login.error.code !== "invalid_credentials") {
+      setBusy(false);
+      setMessage("ورود انجام نشد. اتصال اینترنت و اطلاعات واردشده را بررسی کن.");
+      return;
+    }
     const signup = await supabase.auth.signUp({
       email: cleanEmail,
       password,
