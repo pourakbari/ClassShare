@@ -152,13 +152,18 @@ export default function Home() {
     try {
       try {
         await account.createEmailPasswordSession({ email: cleanEmail, password });
-      } catch {
+      } catch (loginError: any) {
+        // Only try automatic registration for invalid credentials. Do not mask
+        // network, rate-limit, origin, or Appwrite service failures as signup.
+        if (loginError?.code !== 401) throw loginError;
+
         try {
           await account.create({ userId: ID.unique(), email: cleanEmail, password, name: displayName.trim() || cleanEmail.split("@")[0] });
         } catch (createError: any) {
           if (createError?.code === 409) throw new Error("این ایمیل قبلاً حساب دارد؛ رمز عبور را بررسی کن.");
           throw createError;
         }
+
         await account.createEmailPasswordSession({ email: cleanEmail, password });
         const current = await account.get();
         try {
@@ -192,6 +197,7 @@ export default function Home() {
     if (!user) return setMessage("برای انتشار، ابتدا وارد حساب کاربری شو.");
     if (title.trim().length < 3) return setMessage("عنوان منبع باید حداقل ۳ نویسه داشته باشد.");
     if (title.trim().length > 160) return setMessage("عنوان منبع نباید بیشتر از ۱۶۰ نویسه باشد.");
+    if (description.trim().length > 2000) return setMessage("توضیح منبع نباید بیشتر از ۲۰۰۰ نویسه باشد.");
     if (file.size < 1 || file.size > 20 * 1024 * 1024) return setMessage("حجم فایل باید بین ۱ بایت تا ۲۰ مگابایت باشد.");
 
     setBusy(true);
