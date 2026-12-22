@@ -189,29 +189,36 @@ export default function Home() {
 
   async function publish() {
     if (!APPWRITE_CONFIGURED || !file || !title.trim()) return setMessage("عنوان و فایل را وارد کن.");
+    if (!user) return setMessage("برای انتشار، ابتدا وارد حساب کاربری شو.");
     if (title.trim().length < 3) return setMessage("عنوان منبع باید حداقل ۳ نویسه داشته باشد.");
     if (title.trim().length > 160) return setMessage("عنوان منبع نباید بیشتر از ۱۶۰ نویسه باشد.");
-    if (file.size > 20 * 1024 * 1024) return setMessage("حجم فایل نباید بیشتر از ۲۰ مگابایت باشد.");
-    setBusy(true); setMessage("در حال اتصال به حساب کاربری...");
+    if (file.size < 1 || file.size > 20 * 1024 * 1024) return setMessage("حجم فایل باید بین ۱ بایت تا ۲۰ مگابایت باشد.");
+
+    setBusy(true);
+    setMessage("در حال اتصال به حساب کاربری...");
     let uploadedFileId: string | null = null;
     const withTimeout = <T,>(task: Promise<T>, stage: string) => Promise.race([
       task,
-      new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error(stage + " بیش از ۹۰ ثانیه طول کشید. اتصال شبکه یا سرویس را بررسی کن.")), 90000))
+      new Promise<never>((_, reject) => window.setTimeout(
+        () => reject(new Error(stage + " بیش از ۱۲۰ ثانیه طول کشید. اتصال شبکه یا سرویس را بررسی کن.")),
+        120000
+      ))
     ]);
+
     try {
       const current = await withTimeout(account.get(), "دریافت اطلاعات حساب");
-      setMessage("در حال ارسال فایل به فضای ذخیره‌سازی...");
-      const jwt = await withTimeout(account.createJWT(), "ایجاد دسترسی امن بارگذاری");
-      const uploadForm = new FormData();
-      uploadForm.append("file", file);
-      const uploadResponse = await withTimeout(fetch("/api/upload", {
-        method: "POST",
-        headers: { "x-appwrite-jwt": jwt.jwt },
-        body: uploadForm
-      }), "ارسال فایل به سرور ClassShare");
-      const uploadResult = await uploadResponse.json();
-      if (!uploadResponse.ok) throw new Error(uploadResult?.message || "بارگذاری فایل انجام نشد.");
-      const uploaded = uploadResult as { $id: string };
+      setMessage("در حال بارگذاری مستقیم فایل در فضای ذخیره‌سازی...");
+      const uploaded = await withTimeout(storage.createFile({
+        bucketId: STORAGE_BUCKET_ID,
+        fileId: ID.unique(),
+        file,
+        permissions: [
+          Permission.read(Role.any()),
+          Permission.update(Role.user(current.$id)),
+          Permission.delete(Role.user(current.$id))
+        ]
+      }), "بارگذاری فایل در Appwrite");
+
       uploadedFileId = uploaded.$id;
       setMessage("فایل ارسال شد؛ در حال ثبت مشخصات منبع...");
       await withTimeout(tablesDB.createRow({
@@ -234,6 +241,7 @@ export default function Home() {
         },
         permissions: [Permission.read(Role.any()), Permission.update(Role.user(current.$id)), Permission.delete(Role.user(current.$id))]
       }), "ثبت اطلاعات منبع");
+
       setUploadOpen(false);
       setTitle(""); setDescription(""); setFile(null); setSelectedTags([]); setTagInput(""); setResourceType("جزوه"); setMessage("");
       setActiveTag("همه");
