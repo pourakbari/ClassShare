@@ -282,3 +282,54 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media(prefers-reduced-motion:reduce){
  .heroVisual *, .heroVisual:before{animation:none!important;scroll-behavior:auto!important}
 }
+
+
+/* Clean hero composition: one focal point, clear spacing, restrained motion */
+.heroVisualClean{height:445px;max-width:560px;width:100%;margin-inline:auto;display:grid;place-items:center;isolation:isolate;overflow:visible}
+.heroVisualClean:before{display:none}
+.cleanVisualGlow{position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(197,226,174,.42) 0%,rgba(220,237,211,.2) 43%,transparent 72%);filter:blur(8px);animation:cleanGlow 8s ease-in-out infinite;z-index:-1}
+.cleanVisualFrame{position:relative;width:min(365px,76%);height:390px;border:1px solid rgba(255,255,255,.95);border-radius:30px;background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(247,250,244,.91));box-shadow:0 25px 70px rgba(34,75,47,.11),inset 0 1px 0 #fff;display:flex;flex-direction:column;align-items:center;padding:22px 24px;overflow:hidden;animation:cleanCard 7s ease-in-out infinite}
+.cleanVisualFrame:before{content:"";position:absolute;inset:9px;border:1px solid #e8efe5;border-radius:23px;pointer-events:none}
+.cleanVisualFrame:after{content:"";position:absolute;right:-60px;top:-85px;width:190px;height:190px;border-radius:50%;background:rgba(215,243,107,.13);filter:blur(3px);pointer-events:none}
+.cleanVisualTop{width:100%;display:flex;align-items:center;gap:8px;position:relative;z-index:1;color:#829287;font-size:10px;font-weight:700}
+.cleanVisualDot{width:7px;height:7px;border-radius:50%;background:#a9d65e;box-shadow:0 0 0 5px rgba(169,214,94,.14)}
+.cleanVisualIndex{margin-right:auto;direction:ltr;font:700 9px 'DM Sans',sans-serif;letter-spacing:1px;color:#b1beb1}
+.cleanBookStage{height:218px;width:100%;display:grid;place-items:center;position:relative;margin-top:8px}
+.cleanBookSvg{width:100%;max-width:300px;overflow:visible;filter:drop-shadow(0 18px 13px rgba(38,76,50,.12));animation:cleanBook 6s ease-in-out infinite}
+.cleanBookShadow{position:absolute;width:190px;height:22px;bottom:22px;left:50%;transform:translateX(-50%);border-radius:50%;background:rgba(43,83,49,.12);filter:blur(12px);animation:cleanShadow 6s ease-in-out infinite}
+.bookSpark{position:absolute;color:#a6c85a;filter:drop-shadow(0 2px 6px rgba(166,200,90,.25));font-size:17px;animation:sparkFloat 4s ease-in-out infinite}
+.sparkA{top:26px;right:35px}.sparkB{bottom:42px;left:35px;font-size:12px;animation-delay:-2s}
+.cleanVisualBottom{display:flex;flex-direction:column;align-items:center;position:relative;z-index:1;margin-top:1px}
+.cleanVisualRule{width:29px;height:3px;border-radius:5px;background:#c8e36d;margin-bottom:10px}
+.cleanVisualBottom strong{font-size:25px;line-height:1.6;letter-spacing:-.7px;color:#1b3326}
+.cleanVisualBottom p{font-size:12px;color:#849287;margin:1px 0 10px}
+.cleanVisualMotto{font:700 8px 'DM Sans',sans-serif;letter-spacing:2px;color:#9aa99b;direction:ltr}
+.cleanVisualMotto i{font-style:normal;color:#a8c96a;margin:0 3px}
+.cleanFloatTag{position:absolute;z-index:3;display:flex;align-items:center;gap:9px;padding:11px 15px;border:1px solid #e5eee1;border-radius:13px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(32,69,43,.09);font-size:10px;font-weight:700;color:#506657;white-space:nowrap;backdrop-filter:blur(10px);animation:cleanTagFloat 6s ease-in-out infinite}
+.cleanFloatTag span{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#edf5e6;color:#39734e;font:700 9px 'DM Sans',sans-serif}
+.tagDiscover{top:83px;right:0}
+.tagShare{bottom:69px;left:0;animation-delay:-3s}
+@keyframes cleanGlow{0%,100%{opacity:.65;transform:scale(.94)}50%{opacity:1;transform:scale(1.05)}}
+@keyframes cleanCard{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes cleanBook{0%,100%{transform:translateY(0) rotate(-.5deg)}50%{transform:translateY(-5px) rotate(.5deg)}}
+@keyframes cleanShadow{0%,100%{opacity:.7;transform:translateX(-50%) scale(1)}50%{opacity:.4;transform:translateX(-50%) scale(.88)}}
+@keyframes sparkFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(12deg)}}
+@keyframes cleanTagFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(max-width:900px){
+ .heroVisualClean{height:405px}.cleanVisualFrame{height:365px;width:350px}.cleanBookStage{height:195px}
+ .tagDiscover{right:-2px;top:66px}.tagShare{left:-2px;bottom:57px}
+}
+@media(max-width:650px){
+ .heroVisualClean{height:330px;max-width:390px;margin:0 auto 5px}
+ .cleanVisualFrame{width:270px;height:310px;padding:16px 18px;border-radius:24px}
+ .cleanVisualFrame:before{inset:7px;border-radius:18px}
+ .cleanVisualTop{font-size:8px}.cleanVisualIndex{font-size:8px}
+ .cleanBookStage{height:165px;margin-top:3px}.cleanBookSvg{max-width:235px}
+ .cleanVisualBottom strong{font-size:21px}.cleanVisualBottom p{font-size:10px;margin-bottom:7px}
+ .cleanVisualMotto{font-size:7px;letter-spacing:1.5px}
+ .cleanFloatTag{padding:8px 10px;gap:6px;font-size:8px;border-radius:11px}
+ .cleanFloatTag span{width:21px;height:21px;border-radius:6px;font-size:8px}
+ .tagDiscover{top:34px;right:0}.tagShare{bottom:29px;left:0}
+ .cleanVisualGlow{width:300px;height:300px}
+}
+@media(prefers-reduced-motion:reduce){.heroVisualClean *,.heroVisualClean:before{animation:none!important}}
