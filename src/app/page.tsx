@@ -50,7 +50,7 @@ export default function Home() {
   async function authenticate() {
     if (!supabase) return setMessage("اتصال حساب کاربری هنوز تنظیم نشده است.");
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) return setMessage("یک ایمیل معتبر وارد کن.");
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return setMessage("یک ایمیل معتبر وارد کن.");
     if (password.length < 8) return setMessage("رمز عبور باید حداقل ۸ نویسه داشته باشد.");
     setBusy(true); setMessage("");
     const login = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
