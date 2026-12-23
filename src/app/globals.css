@@ -379,3 +379,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .removeSelectedFile{position:relative;z-index:2;border:0;background:#fff0ee;color:#a34a3d;border-radius:9px;padding:7px 12px;font:inherit;font-size:11px;cursor:pointer}
 .fileTEXT{background:#edf5e8;color:#34724d}
 @media(max-width:650px){.noteEditor{min-height:190px!important}.readingCard{max-height:90vh}.readingBody{font-size:13px;padding:15px;max-height:58vh}}
+
+/* Full-screen editorial reader */
+.readerPage{position:fixed;inset:0;z-index:1000;overflow-y:auto;background:#fbfcfa;color:#1c3025;direction:rtl}
+.readerHeader{height:76px;position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 max(5%,calc((100% - 1240px)/2));background:rgba(251,252,250,.92);backdrop-filter:blur(16px);border-bottom:1px solid #e8eee6}
+.readerBrand{display:flex;align-items:center;text-decoration:none}.readerBrand .brand{transform:scale(.88);transform-origin:right center}
+.readerHeaderCenter{font-size:11px;color:#8a998d;font-weight:600}.readerHeaderCenter span{padding:0 7px;color:#c4cec2}
+.readerClose{display:flex;align-items:center;gap:8px;border:1px solid #e1e9df;background:#fff;color:#355541;border-radius:12px;padding:10px 15px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:.2s}
+.readerClose:hover{background:#edf5e9;border-color:#cddfc7}.readerClose span{font-size:18px;line-height:1}
+.readerLayout{width:min(1120px,90%);min-height:calc(100vh - 76px);margin:0 auto;display:grid;grid-template-columns:minmax(0,760px) 245px;gap:70px;align-items:start;justify-content:center;padding:76px 0 90px}
+.readerArticle{min-width:0}.readerEyebrow{display:flex;align-items:center;gap:9px;color:#64836b;font-size:11px;font-weight:800}.readerEyebrow span{width:8px;height:8px;border-radius:50%;background:#a9cd6b;box-shadow:0 0 0 5px #edf5e7}
+.readerTitle{font-size:clamp(32px,5vw,52px);line-height:1.55;letter-spacing:-1.3px;color:#1b3325;margin:22px 0 12px;font-weight:850}
+.readerLead{font-size:17px;line-height:2.1;color:#77877a;margin:0;max-width:680px}
+.readerMeta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:27px;color:#89968a;font-size:11px}.readerMeta i{width:4px;height:4px;border-radius:50%;background:#b6c4b4}.readerRule{height:1px;background:linear-gradient(90deg,#e4ece1 0%,#d4e4cd 55%,transparent 100%);margin:35px 0}
+.readerContent{font-size:17px;line-height:2.45;color:#35483a;overflow-wrap:anywhere;white-space:normal}.readerContent p{margin:0 0 24px}.readerContent p:first-child:first-letter{font-size:1.08em}
+.readerTags{display:flex;gap:8px;flex-wrap:wrap;margin-top:45px;padding-top:22px;border-top:1px solid #e9eee7}.readerTags span{padding:7px 12px;border-radius:20px;background:#eff5eb;color:#57765a;font-size:11px;font-weight:700}
+.readerFooter{display:flex;justify-content:space-between;gap:15px;margin-top:55px;padding-top:20px;border-top:1px solid #e9eee7;color:#9aa69b;font-size:10px}
+.readerAside{position:sticky;top:115px;margin-top:80px;padding:23px;border:1px solid #e5ede1;border-radius:19px;background:linear-gradient(155deg,#fff,#f3f7ef);box-shadow:0 15px 40px rgba(34,75,47,.045)}
+.readerAsideMark{font:800 12px 'DM Sans',sans-serif;letter-spacing:2px;color:#52785a;margin-bottom:28px;direction:ltr;text-align:left}.readerAsideMark span{color:#a6c85a;font-size:17px;margin-left:5px}
+.readerAside strong{display:block;font-size:16px;line-height:1.9;color:#2d4a35}.readerAside p{font-size:11px;line-height:2.1;color:#87958a;margin:9px 0 22px}
+.readerAside button{width:100%;display:flex;align-items:center;justify-content:space-between;border:0;border-radius:11px;background:#165b40;color:#fff;padding:12px 13px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}.readerAside button b{font-size:17px}
+@media(max-width:850px){.readerLayout{grid-template-columns:minmax(0,1fr);width:min(760px,88%);gap:30px;padding:55px 0 70px}.readerAside{display:none}.readerTitle{font-size:clamp(30px,7vw,46px)}}
+@media(max-width:600px){.readerHeader{height:64px;padding:0 5%}.readerHeaderCenter{display:none}.readerClose{padding:8px 11px;font-size:10px}.readerLayout{width:88%;padding:42px 0 55px}.readerTitle{font-size:31px;line-height:1.65;margin-top:17px}.readerLead{font-size:14px}.readerContent{font-size:15px;line-height:2.35}.readerMeta{font-size:10px;gap:8px}.readerFooter{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.readerClose{transition:none}}
