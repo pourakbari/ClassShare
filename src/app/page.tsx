@@ -13,6 +13,7 @@ type Resource = {
   file_path?: string | null;
   file_name?: string | null;
   file_size?: number | null;
+  content?: string | null;
   created_at?: string;
   tags: string[];
 };
@@ -82,6 +83,8 @@ export default function Home() {
   const [title, setTitle] = useState("");
   const [resourceType, setResourceType] = useState("جزوه");
   const [description, setDescription] = useState("");
+  const [content, setContent] = useState("");
+  const [readingResource, setReadingResource] = useState<Resource | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -193,12 +196,14 @@ export default function Home() {
   }
 
   async function publish() {
-    if (!APPWRITE_CONFIGURED || !file || !title.trim()) return setMessage("عنوان و فایل را وارد کن.");
+    if (!APPWRITE_CONFIGURED || !title.trim()) return setMessage("عنوان منبع را وارد کن.");
+    if (!file && !content.trim()) return setMessage("متن جزوه را بنویس یا یک فایل انتخاب کن.");
+    if (content.trim().length > 50000) return setMessage("متن جزوه نباید بیشتر از ۵۰ هزار نویسه باشد.");
     if (!user) return setMessage("برای انتشار، ابتدا وارد حساب کاربری شو.");
     if (title.trim().length < 3) return setMessage("عنوان منبع باید حداقل ۳ نویسه داشته باشد.");
     if (title.trim().length > 160) return setMessage("عنوان منبع نباید بیشتر از ۱۶۰ نویسه باشد.");
     if (description.trim().length > 2000) return setMessage("توضیح منبع نباید بیشتر از ۲۰۰۰ نویسه باشد.");
-    if (file.size < 1 || file.size > 20 * 1024 * 1024) return setMessage("حجم فایل باید بین ۱ بایت تا ۲۰ مگابایت باشد.");
+    if (file && (file.size < 1 || file.size > 20 * 1024 * 1024)) return setMessage("حجم فایل باید بین ۱ بایت تا ۲۰ مگابایت باشد.");
 
     setBusy(true);
     setMessage("در حال اتصال به حساب کاربری...");
@@ -213,20 +218,22 @@ export default function Home() {
 
     try {
       const current = await withTimeout(account.get(), "دریافت اطلاعات حساب");
-      setMessage("در حال بارگذاری مستقیم فایل در فضای ذخیره‌سازی...");
-      const uploaded = await withTimeout(storage.createFile({
-        bucketId: STORAGE_BUCKET_ID,
-        fileId: ID.unique(),
-        file,
-        permissions: [
-          Permission.read(Role.any()),
-          Permission.update(Role.user(current.$id)),
-          Permission.delete(Role.user(current.$id))
-        ]
-      }), "بارگذاری فایل در Appwrite");
-
-      uploadedFileId = uploaded.$id;
-      setMessage("فایل ارسال شد؛ در حال ثبت مشخصات منبع...");
+      let uploaded: any = null;
+      if (file) {
+        setMessage("در حال بارگذاری مستقیم فایل در فضای ذخیره‌سازی...");
+        uploaded = await withTimeout(storage.createFile({
+          bucketId: STORAGE_BUCKET_ID,
+          fileId: ID.unique(),
+          file,
+          permissions: [
+            Permission.read(Role.any()),
+            Permission.update(Role.user(current.$id)),
+            Permission.delete(Role.user(current.$id))
+          ]
+        }), "بارگذاری فایل در Appwrite");
+        uploadedFileId = uploaded.$id;
+      }
+      setMessage("در حال ثبت منبع در کتابخانه...");
       await withTimeout(tablesDB.createRow({
         databaseId: DATABASE_ID,
         tableId: RESOURCES_TABLE_ID,
@@ -236,10 +243,11 @@ export default function Home() {
           description: description.trim(),
           subject: selectedTags[0] || "عمومی",
           tags: selectedTags,
-          resource_type: resourceType,
-          file_path: uploaded.$id,
-          file_name: file.name,
-          file_size: file.size,
+          resource_type: file ? resourceType : "نوشته",
+          content: content.trim(),
+          file_path: uploaded?.$id || "",
+          file_name: file?.name || "",
+          file_size: file?.size || 0,
           uploader_id: current.$id,
           is_published: true,
           created_at: new Date().toISOString(),
@@ -249,7 +257,7 @@ export default function Home() {
       }), "ثبت اطلاعات منبع");
 
       setUploadOpen(false);
-      setTitle(""); setDescription(""); setFile(null); setSelectedTags([]); setTagInput(""); setResourceType("جزوه"); setMessage("");
+      setTitle(""); setDescription(""); setContent(""); setFile(null); setSelectedTags([]); setTagInput(""); setResourceType("جزوه"); setMessage("");
       setActiveTag("همه");
       await loadResources();
     } catch (error: any) {
@@ -394,18 +402,18 @@ export default function Home() {
           {filtered.map((resource, index) => (
             <article className="resourceCard" key={resource.id}>
               <div className="cardTopline">
-                <span className={"fileBadge file" + fileKind(resource.file_name)}>{fileKind(resource.file_name)}</span>
+                <span className={"fileBadge file" + (resource.file_path ? fileKind(resource.file_name) : "TEXT")}>{resource.file_path ? fileKind(resource.file_name) : "متن"}</span>
                 <span className="cardIndex">{String(index + 1).padStart(2, "0")}</span>
               </div>
               <h3>{resource.title}</h3>
-              <p className="cardDescription">{resource.description || "این منبع را برای یادگیری و مرور بهتر به اشتراک گذاشته‌اند."}</p>
+              <p className="cardDescription">{resource.description || (resource.content ? resource.content.slice(0, 170) + (resource.content.length > 170 ? "…" : "") : "این منبع را برای یادگیری و مرور بهتر به اشتراک گذاشته‌اند.")}</p>
               <div className="cardTags">
                 {resource.tags.slice(0, 4).map(tag => <button key={tag} onClick={() => setActiveTag(tag)}>#{tag}</button>)}
                 {resource.tags.length > 4 && <span>+{resource.tags.length - 4}</span>}
               </div>
               <div className="cardFooter">
-                <div className="fileMeta"><span>{resource.resource_type || "منبع آموزشی"}</span><i /> <span>{formatSize(resource.file_size)}</span></div>
-                <button className="downloadButton" onClick={() => download(resource.file_path)} aria-label={"دریافت " + resource.title}><span>دریافت</span><b>↓</b></button>
+                <div className="fileMeta"><span>{resource.resource_type || "منبع آموزشی"}</span>{resource.file_path && <><i /> <span>{formatSize(resource.file_size)}</span></>}</div>
+                {resource.file_path ? <button className="downloadButton" onClick={() => download(resource.file_path)} aria-label={"دریافت " + resource.title}><span>دریافت</span><b>↓</b></button> : <button className="downloadButton" onClick={() => setReadingResource(resource)} aria-label={"مطالعه " + resource.title}><span>مطالعه</span><b>↗</b></button>}
               </div>
             </article>
           ))}
@@ -465,6 +473,18 @@ export default function Home() {
         </div>
       )}
 
+      {readingResource && (
+        <div className="modalOverlay" onClick={() => setReadingResource(null)}>
+          <article className="modalCard readingCard" onClick={event => event.stopPropagation()}>
+            <button className="modalClose" onClick={() => setReadingResource(null)}>×</button>
+            <div className="modalEyebrow">مطالعه در ClassShare</div>
+            <h2>{readingResource.title}</h2>
+            {readingResource.description && <p className="modalIntro">{readingResource.description}</p>}
+            <div className="readingBody">{readingResource.content}</div>
+          </article>
+        </div>
+      )}
+
       {uploadOpen && (
         <div className="modalOverlay" onClick={() => !busy && setUploadOpen(false)}>
           <div className="modalCard uploadCard" onClick={event => event.stopPropagation()}>
@@ -488,12 +508,14 @@ export default function Home() {
                 {suggestedTags.map(tag => <button type="button" key={tag} className={selectedTags.includes(tag) ? "suggestionTag picked" : "suggestionTag"} onClick={() => toggleSuggestedTag(tag)}>{selectedTags.includes(tag) ? "✓ " : "+ "}{tag}</button>)}
               </div>
             </div>
-            <label className="formField">توضیح کوتاه <em>اختیاری</em><textarea placeholder="این منبع درباره چیست؟" value={description} onChange={event => setDescription(event.target.value)} rows={3} /></label>
+            <label className="formField">متن جزوه یا نوشته <em>اختیاری، تا ۵۰ هزار نویسه</em><textarea className="noteEditor" placeholder="متن آموزشی‌ات را اینجا بنویس...\n\nمی‌توانی توضیح، نکته‌ها، مثال‌ها و تمرین‌ها را وارد کنی." value={content} onChange={event => setContent(event.target.value)} rows={10} maxLength={50000} /></label>
+            <div className="editorCount">{content.length.toLocaleString("fa-IR")} / ۵۰٬۰۰۰ نویسه</div>
             <label className="uploadDrop">
               <span className="uploadIcon">↥</span>
               <strong>{file ? file.name : "فایل خود را انتخاب کن"}</strong>
-              <small>{file ? formatSize(file.size) : "PDF، Word، PowerPoint، Excel یا تصویر · حداکثر ۲۰ مگابایت"}</small>
+              <small>{file ? formatSize(file.size) : "اختیاری · PDF، Word، PowerPoint، Excel یا تصویر · حداکثر ۲۰ مگابایت"}</small>
               <input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xlsx,.jpg,.jpeg,.png" onChange={event => setFile(event.target.files?.[0] || null)} />
+              {file && <button type="button" className="removeSelectedFile" onClick={event => { event.preventDefault(); setFile(null); }}>حذف فایل انتخاب‌شده ×</button>}
             </label>
             <button className="primaryButton modalSubmit" disabled={busy} onClick={publish}>{busy ? "در حال انتشار..." : "انتشار منبع"}</button>
             {message && <p className="formMessage">{message}</p>}
