@@ -474,15 +474,39 @@ export default function Home() {
       )}
 
       {readingResource && (
-        <div className="modalOverlay" onClick={() => setReadingResource(null)}>
-          <article className="modalCard readingCard" onClick={event => event.stopPropagation()}>
-            <button className="modalClose" onClick={() => setReadingResource(null)}>×</button>
-            <div className="modalEyebrow">مطالعه در ClassShare</div>
-            <h2>{readingResource.title}</h2>
-            {readingResource.description && <p className="modalIntro">{readingResource.description}</p>}
-            <div className="readingBody">{readingResource.content}</div>
-          </article>
-        </div>
+        <section className="readerPage" role="dialog" aria-modal="true" aria-label={"مطالعه " + readingResource.title}>
+          <header className="readerHeader">
+            <a className="readerBrand" href="/" aria-label="بازگشت به ClassShare"><Brand compact /></a>
+            <div className="readerHeaderCenter">کتابخانهٔ ClassShare <span> / </span> مطالعهٔ نوشته</div>
+            <button className="readerClose" onClick={() => setReadingResource(null)}><span>×</span> بازگشت به کتابخانه</button>
+          </header>
+          <main className="readerLayout">
+            <article className="readerArticle">
+              <div className="readerEyebrow"><span /> نوشتهٔ آموزشی</div>
+              <h1 className="readerTitle">{readingResource.title}</h1>
+              {readingResource.description && <p className="readerLead">{readingResource.description}</p>}
+              <div className="readerMeta">
+                <span>ClassShare</span>
+                {readingResource.created_at && <><i /> <time dateTime={readingResource.created_at}>{new Date(readingResource.created_at).toLocaleDateString("fa-IR", {year:"numeric",month:"long",day:"numeric"})}</time></>}
+                <i /><span>{readingResource.content?.length.toLocaleString("fa-IR") || "۰"} نویسه</span>
+              </div>
+              <div className="readerRule" />
+              <div className="readerContent">
+                {(readingResource.content || "").split(/\n{2,}/).map((paragraph, index) => (
+                  <p key={index}>{paragraph.split("\n").map((line, lineIndex) => <span key={lineIndex}>{line}{lineIndex < paragraph.split("\n").length - 1 && <br />}</span>)}</p>
+                ))}
+              </div>
+              {readingResource.tags.length > 0 && <div className="readerTags">{readingResource.tags.map(tag => <span key={tag}>#{tag}</span>)}</div>}
+              <footer className="readerFooter"><span>پایان نوشته</span><span>ClassShare · دانش، بی‌مرز</span></footer>
+            </article>
+            <aside className="readerAside">
+              <div className="readerAsideMark">CS <span>✳</span></div>
+              <strong>مطالعه کن، کشف کن، رشد کن.</strong>
+              <p>دانش وقتی به اشتراک گذاشته می‌شود، برای همه ارزشمندتر است.</p>
+              <button onClick={() => setReadingResource(null)}>بازگشت به کتابخانه <b>←</b></button>
+            </aside>
+          </main>
+        </section>
       )}
 
       {uploadOpen && (
