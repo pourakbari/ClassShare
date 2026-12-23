@@ -368,3 +368,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .howStepFixed p{font-size:10px;line-height:1.9}
 }
 @media(prefers-reduced-motion:reduce){.howStepFixed{transition:none}.howStepFixed:hover{transform:none}}
+
+
+/* Text-only notes and in-app reader */
+.noteEditor{min-height:230px!important;resize:vertical!important;line-height:2.1!important;direction:rtl;text-align:right;white-space:pre-wrap}
+.editorCount{margin-top:-10px;margin-bottom:12px;color:#8a998c;font-size:10px;text-align:left;direction:ltr}
+.readingCard{width:min(760px,100%);max-height:min(88vh,900px);overflow:auto}
+.readingCard h2{line-height:1.7}
+.readingBody{white-space:pre-wrap;overflow-wrap:anywhere;direction:rtl;text-align:right;line-height:2.25;font-size:14px;color:#344b3b;background:#f7faf5;border:1px solid #e6eee2;border-radius:16px;padding:22px;margin-top:18px;max-height:58vh;overflow:auto}
+.removeSelectedFile{position:relative;z-index:2;border:0;background:#fff0ee;color:#a34a3d;border-radius:9px;padding:7px 12px;font:inherit;font-size:11px;cursor:pointer}
+.fileTEXT{background:#edf5e8;color:#34724d}
+@media(max-width:650px){.noteEditor{min-height:190px!important}.readingCard{max-height:90vh}.readingBody{font-size:13px;padding:15px;max-height:58vh}}
