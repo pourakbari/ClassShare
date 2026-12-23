@@ -53,10 +53,19 @@ export async function appwriteAdmin(path: string, init: RequestInit = {}) {
       ...(init.headers || {})
     }
   });
+  const contentType = response.headers.get("content-type") || "";
   const body = await response.text();
   let data: any = {};
-  try { data = body ? JSON.parse(body) : {}; } catch { data = { message: body }; }
-  if (!response.ok) throw new Error(data.message || "Appwrite request failed (" + response.status + ")");
+  if (contentType.includes("application/json")) {
+    try { data = body ? JSON.parse(body) : {}; } catch { data = {}; }
+  }
+  if (!response.ok) {
+    const message = typeof data.message === "string" ? data.message : "پاسخ نامعتبر از Appwrite (HTTP " + response.status + "). تنظیمات endpoint و شناسه پروژه را بررسی کن.";
+    throw new Error(message);
+  }
+  if (!contentType.includes("application/json")) {
+    throw new Error("Appwrite به‌جای JSON پاسخ HTML فرستاد؛ آدرس API یا شناسه پروژه را بررسی کن.");
+  }
   return data;
 }
 
